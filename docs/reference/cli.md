@@ -103,11 +103,17 @@ an error. Silent when everything is fine, which makes it usable as a pre-commit 
 
 ```
 $ castwright validate demos/*.terminal.yaml
-demos/broken.terminal.yaml:4:5: step 'clear' must be `true` (or omitted entirely)
+[FAIL] demos/broken.terminal.yaml:4:7
+  step 'clear' must be `true` (or omitted entirely)
 
-    - clear: false
-      ^
+  4 |     - clear: false
+    |       ^
 ```
+
+The error shows the source line under a caret, in colour on a terminal and as plain text in a
+pipe; a long line is cut to a window around the mistake. In GitHub Actions (when
+`GITHUB_ACTIONS` is `true`) the command also writes one `::error` or `::warning` workflow
+command per diagnostic to stdout, so each one appears on the file in the pull request.
 
 `show:` steps are checked too: the file must exist inside the working directory, a `lines:`
 range must fit, and the language must be known (the last needs Shiki installed; nothing is

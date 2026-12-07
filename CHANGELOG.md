@@ -5,8 +5,18 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Added
+
+- **CLI:** `castwright validate` writes GitHub Actions annotations (`::error` and `::warning`,
+  with file, line and column) to stdout when it runs in GitHub Actions.
+  Details: [CLI reference](https://casoon.github.io/castwright/docs/reference/cli/#validate).
+
 ### Changed
 
+- **CLI:** `castwright validate` renders a parse error through
+  [`@casoon/runemark`](https://www.npmjs.com/package/@casoon/runemark): the heading is
+  `file:line:column`, followed by the reason and the source line under a caret, in colour on a
+  terminal and cut to the terminal width. Pipes get plain text.
 - **Pages:** the project site uses the current shared theme (0.23.2).
 
 

@@ -11,10 +11,13 @@ export class CastwrightParseError extends Error {
   readonly file: string;
   readonly position: SourcePosition;
   readonly sourceLine: string;
+  /** The message without file, position and source excerpt. */
+  readonly reason: string;
 
   constructor(message: string, file: string, position: SourcePosition, sourceLine: string) {
     super(formatMessage(message, file, position, sourceLine));
     this.name = 'CastwrightParseError';
+    this.reason = message;
     this.file = file;
     this.position = position;
     this.sourceLine = sourceLine;

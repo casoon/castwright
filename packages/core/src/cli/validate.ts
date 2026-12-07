@@ -7,6 +7,8 @@
 // this command a plain file list, so no glob dependency is pulled in for it.
 
 import { readFileSync } from 'node:fs';
+import { renderError, renderGithubAnnotations } from '@casoon/runemark';
+import { CastwrightParseError } from '../parser/errors.js';
 import { parse } from '../parser/parse.js';
 import { validateShowSteps } from '../show/resolve.js';
 import { isTapeFile, parseTape } from '../tape/parse.js';
@@ -43,11 +45,20 @@ export async function runValidate(
   options: { allowShowOutsideRoot?: boolean } = {},
 ): Promise<boolean> {
   let ok = true;
+  const findings: Array<{
+    message: string;
+    tone: 'error' | 'warning';
+    file: string;
+    line: number;
+    column: number;
+  }> = [];
   for (const file of files) {
     try {
       const source = readInput(file);
-      const onWarning = (message: string, line: number, column: number): void =>
+      const onWarning = (message: string, line: number, column: number): void => {
+        findings.push({ message, tone: 'warning', file, line, column });
         printWarning(file, message, line, column);
+      };
       // `exec` only shapes the steps; validating runs nothing either way.
       const script = isTapeFile(file)
         ? parseTape(source, file, { exec: true, onWarning })
@@ -59,8 +70,50 @@ export async function runValidate(
       });
     } catch (error) {
       ok = false;
-      process.stderr.write(`${errorMessage(error)}\n`);
+      if (error instanceof CastwrightParseError) {
+        findings.push({
+          message: error.reason,
+          tone: 'error',
+          file,
+          line: error.position.line,
+          column: error.position.column,
+        });
+        process.stderr.write(
+          `${renderError(
+            {
+              heading: `${file}:${error.position.line}:${error.position.column}`,
+              explanation: error.reason,
+              source: {
+                line: error.position.line,
+                text: error.sourceLine,
+                column: error.position.column,
+              },
+            },
+            { stream: 'stderr', width: process.stderr.columns },
+          )}\n`,
+        );
+      } else {
+        process.stderr.write(`${errorMessage(error)}\n`);
+      }
     }
+  }
+  if (process.env['GITHUB_ACTIONS'] === 'true' && findings.length > 0) {
+    process.stdout.write(
+      `${renderGithubAnnotations({
+        title: 'castwright validate',
+        verdict: ok ? 'warning' : 'failed',
+        groups: [
+          {
+            title: 'Diagnostics',
+            findings: findings.map((f) => ({
+              message: f.message,
+              tone: f.tone,
+              location: { kind: 'file', value: f.file, line: f.line, column: f.column },
+            })),
+          },
+        ],
+      })}\n`,
+    );
   }
   return ok;
 }
