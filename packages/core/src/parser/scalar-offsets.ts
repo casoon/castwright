@@ -22,13 +22,13 @@ export function scalarOffsetMap(
     while (k < decoded.length) {
       const ch = source[pos];
       if (ch === undefined || ch === '\n') break;
-      let len = 1;
+      const units = (decoded.codePointAt(k) as number) > 0xffff ? 2 : 1;
+      let len = units;
       if (double && ch === '\\') {
         len = ESCAPE_LENGTH[source[pos + 1] as string] ?? 2;
       } else if (!double && ch === "'" && source[pos + 1] === "'") {
         len = 2;
       }
-      const units = (decoded.codePointAt(k) as number) > 0xffff ? 2 : 1;
       for (let u = 0; u < units; u++) map[k + u] = pos;
       k += units;
       pos += len;
@@ -47,6 +47,7 @@ export function scalarOffsetMap(
     };
     skipIndent();
     for (let k = 0; k < decoded.length; k++) {
+      if (source[pos] === '\r' && source[pos + 1] === '\n') pos++;
       if (source[pos] === '\n' && decoded[k] === ' ') {
         // folded line break
         pos++;
@@ -54,6 +55,7 @@ export function scalarOffsetMap(
       }
       map[k] = pos;
       if (decoded[k] === '\n') {
+        if (source[pos] === '\r' && source[pos + 1] === '\n') pos++;
         pos++;
         skipIndent();
       } else {

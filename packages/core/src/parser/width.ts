@@ -12,9 +12,15 @@ const WIDE =
 
 export function columnWidth(text: string): number {
   let width = 0;
+  let maxWidth = 0;
   for (const g of graphemes(text.replace(ESCAPE_SEQUENCE, ''))) {
-    if (/^\p{Mn}+$/u.test(g) || g === '\r') continue;
+    if (g === '\r') {
+      width = 0;
+      continue;
+    }
+    if (/^\p{Mn}+$/u.test(g)) continue;
     width += WIDE.test(g) ? 2 : 1;
+    if (width > maxWidth) maxWidth = width;
   }
-  return width;
+  return maxWidth;
 }

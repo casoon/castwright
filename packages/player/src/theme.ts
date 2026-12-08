@@ -46,14 +46,13 @@ const PALETTE_KEYS = [
 ] as const;
 
 export function toXtermTheme(theme: CastTheme): XtermTheme {
-  const result: XtermTheme = {
-    foreground: theme.foreground,
-    background: theme.background,
-    cursor: theme.cursor,
-  };
+  const result: XtermTheme = {};
+  if (theme.foreground) result.foreground = theme.foreground;
+  if (theme.background) result.background = theme.background;
+  if (theme.cursor) result.cursor = theme.cursor;
   PALETTE_KEYS.forEach((key, index) => {
     const color = theme.palette[index];
-    if (color !== undefined) result[key] = color;
+    if (color) result[key] = color;
   });
   return result;
 }

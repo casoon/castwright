@@ -326,42 +326,44 @@ async function collectFrames(
     frames.push(frame);
   };
 
-  snapshot(0);
+  try {
+    snapshot(0);
 
-  let groupStart: number | undefined;
-  let pending = '';
-  const flushGroup = async (): Promise<void> => {
-    if (groupStart === undefined) return;
-    if (pending.length > 0) await write(pending);
-    pending = '';
-    snapshot(groupStart);
-    groupStart = undefined;
-  };
+    let groupStart: number | undefined;
+    let pending = '';
+    const flushGroup = async (): Promise<void> => {
+      if (groupStart === undefined) return;
+      if (pending.length > 0) await write(pending);
+      pending = '';
+      snapshot(groupStart);
+      groupStart = undefined;
+    };
 
-  for (const [time, type, data] of cast.events) {
-    if (type !== 'o' && type !== 'r') continue;
-    if (groupStart !== undefined && (time - groupStart) * 1000 >= minFrameInterval) {
-      await flushGroup();
+    for (const [time, type, data] of cast.events) {
+      if (type !== 'o' && type !== 'r') continue;
+      if (groupStart !== undefined && (time - groupStart) * 1000 >= minFrameInterval) {
+        await flushGroup();
+      }
+      groupStart ??= time;
+      if (type === 'o') {
+        pending += data;
+        cursorVisible = cursorVisibleAfter(data, cursorVisible);
+        continue;
+      }
+      const size = parseResize(data);
+      if (!size) continue;
+      if (pending.length > 0) await write(pending);
+      pending = '';
+      terminal.resize(size.cols, size.rows);
+      cols = size.cols;
+      rows = size.rows;
+      maxCols = Math.max(maxCols, cols);
+      maxRows = Math.max(maxRows, rows);
     }
-    groupStart ??= time;
-    if (type === 'o') {
-      pending += data;
-      cursorVisible = cursorVisibleAfter(data, cursorVisible);
-      continue;
-    }
-    const size = parseResize(data);
-    if (!size) continue;
-    if (pending.length > 0) await write(pending);
-    pending = '';
-    terminal.resize(size.cols, size.rows);
-    cols = size.cols;
-    rows = size.rows;
-    maxCols = Math.max(maxCols, cols);
-    maxRows = Math.max(maxRows, rows);
+    await flushGroup();
+  } finally {
+    terminal.dispose();
   }
-  await flushGroup();
-
-  terminal.dispose();
   // The first snapshot is time 0 even when the cast's first event is too;
   // two frames at the same instant keep only the later one.
   const deduped = frames.filter((frame, i) => frames[i + 1]?.time !== frame.time);
@@ -375,6 +377,7 @@ async function collectFrames(
 }
 
 function sameFrame(a: Frame, b: Frame): boolean {
+  if (a.alternate !== b.alternate || a.baseY !== b.baseY) return false;
   if (a.rows.length !== b.rows.length) return false;
   if (a.cursor?.x !== b.cursor?.x || a.cursor?.y !== b.cursor?.y) return false;
   return a.rows.every((id, i) => id === b.rows[i]);
@@ -383,7 +386,7 @@ function sameFrame(a: Frame, b: Frame): boolean {
 /** Renders `cast` as an animated SVG document. */
 export async function renderSvg(cast: Cast, options: SvgOptions = {}): Promise<string> {
   const chrome = options.chrome ?? true;
-  const loopDelay = options.loopDelay ?? 2000;
+  const loopDelay = Math.max(0, options.loopDelay ?? 2000);
   const minFrameInterval = options.minFrameInterval ?? 30;
   const startOnFinal = (options.start ?? 'final') === 'final';
   const theme = cast.header.theme ?? resolveTheme('default');
@@ -474,20 +477,20 @@ export async function renderSvg(cast: Cast, options: SvgOptions = {}): Promise<s
     for (const frame of frames) {
       push(mode, frame.time, frame.alternate, false);
       if (frame.alternate) {
-        frame.rows.forEach((id, y) => {
+        for (let y = 0; y < rows; y++) {
           const states = altRows.get(y) ?? [];
           altRows.set(y, states);
-          push(states, frame.time, id, undefined);
-        });
+          push(states, frame.time, frame.rows[y], undefined);
+        }
         continue;
       }
       push(scroll, frame.time, frame.baseY, frames[0]?.baseY ?? 0);
-      frame.rows.forEach((id, y) => {
+      for (let y = 0; y < rows; y++) {
         const index = frame.baseY + y;
         const states = normalLines.get(index) ?? [];
         normalLines.set(index, states);
-        push(states, frame.time, id, undefined);
-      });
+        push(states, frame.time, frame.rows[y], undefined);
+      }
     }
 
     let normal = '';
@@ -501,8 +504,12 @@ export async function renderSvg(cast: Cast, options: SvgOptions = {}): Promise<s
           : `<g transform="translate(0 ${-(scroll[0]?.value ?? 0) * LINE_H})">${normal}</g>`
         : `<g class="${timeline(scroll, (baseY) => `translate:0 ${-baseY * LINE_H}px`)}">${normal}</g>`;
 
-    if (mode.length === 1) {
+    if (mode.length === 1 && !mode[0]?.value) {
       screen = normal;
+    } else if (mode.length === 1) {
+      let alt = '';
+      for (const [y, states] of altRows) alt += lineAt(y * LINE_H, states);
+      screen = alt;
     } else {
       let alt = '';
       for (const [y, states] of altRows) alt += lineAt(y * LINE_H, states);
@@ -558,8 +565,9 @@ export async function renderSvg(cast: Cast, options: SvgOptions = {}): Promise<s
     // rounded up a little.
     const finalAt = Math.min(hold, Math.ceil((lastChange + total / 100_000) * 100) / 100);
     const start = startOnFinal && total > lastChange ? `;animation-delay:-${num(finalAt)}s` : '';
+    const duration = Math.max(0.01, total);
     animation =
-      `.a{animation-duration:${num(total)}s;animation-timing-function:steps(1,end);animation-iteration-count:infinite${start}}` +
+      `.a{animation-duration:${num(duration)}s;animation-timing-function:steps(1,end);animation-iteration-count:infinite${start}}` +
       animation +
       `@media (prefers-reduced-motion:reduce){.a{animation-play-state:paused;animation-delay:-${num(hold)}s}}`;
   }

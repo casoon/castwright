@@ -51,7 +51,7 @@ function main(argv: string[]): void {
     process.stdout.write(`${version()}\n`);
     return;
   }
-  const commandUsage = COMMAND_USAGE[command];
+  const commandUsage = Object.hasOwn(COMMAND_USAGE, command) ? COMMAND_USAGE[command] : undefined;
   if (commandUsage !== undefined && rest.some((arg) => arg === '--help' || arg === '-h')) {
     process.stdout.write(`${commandUsage}\n`);
     return;
@@ -68,9 +68,11 @@ function main(argv: string[]): void {
       }
       case 'validate': {
         const { files, allowShowOutsideRoot } = parseValidateArgs(rest);
-        void runValidate(files, { allowShowOutsideRoot }).then((ok) => {
-          process.exitCode = ok ? 0 : 1;
-        });
+        void runValidate(files, { allowShowOutsideRoot })
+          .then((ok) => {
+            process.exitCode = ok ? 0 : 1;
+          })
+          .catch(handleError);
         return;
       }
       case 'dev': {

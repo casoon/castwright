@@ -51,7 +51,7 @@ export function positionAt(source: string, offset: number): SourcePosition {
 
 export function lineAt(source: string, line: number): string {
   const lines = source.split('\n');
-  return lines[line - 1] ?? '';
+  return (lines[line - 1] ?? '').replace(/\r$/, '');
 }
 
 export function errorAtOffset(

@@ -16,6 +16,10 @@ describe('jsonForScript', () => {
     expect(json).not.toMatch(/[\u2028\u2029]/);
     expect(JSON.parse(json)).toEqual(cast);
   });
+
+  it('serialises undefined as null instead of throwing', () => {
+    expect(jsonForScript(undefined)).toBe('null');
+  });
 });
 
 describe('reservedHeightPx', () => {
@@ -38,7 +42,9 @@ describe('reservedHeightPx', () => {
     expect(reservedHeightPx({ ...base, rows: 4 })).toBe(4 * 18 + 24 + 30 + 44);
   });
 
-  it('is undefined when the row count is unknown', () => {
+  it('is undefined when the row count is unknown or non-positive', () => {
     expect(reservedHeightPx({ ...base, castRows: undefined })).toBeUndefined();
+    expect(reservedHeightPx({ ...base, rows: -5 })).toBeUndefined();
+    expect(reservedHeightPx({ ...base, rows: Number.NaN })).toBeUndefined();
   });
 });

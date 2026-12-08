@@ -24,5 +24,5 @@ const FORMATS: Record<string, OutputFormat> = {
 export const FORMAT_NAMES: readonly string[] = Object.keys(FORMATS);
 
 export function getFormat(name: string): OutputFormat | undefined {
-  return FORMATS[name];
+  return Object.hasOwn(FORMATS, name) ? FORMATS[name] : undefined;
 }

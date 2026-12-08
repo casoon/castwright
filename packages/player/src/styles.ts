@@ -76,6 +76,8 @@ export const PLAYER_CSS = `
 }
 
 .castwright-screen {
+  box-sizing: content-box;
+  direction: ltr;
   padding: var(--castwright-padding);
   /* The terminal keeps its authored geometry and is never scaled up, so on a
      wide page it does not fill the window. Without a background of its own the
@@ -96,6 +98,7 @@ export const PLAYER_CSS = `
 }
 
 .castwright-transport {
+  direction: ltr;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -226,6 +229,12 @@ castwright-demo[data-controls="hover"]:hover .castwright-transport,
 castwright-demo[data-controls="hover"]:focus-within .castwright-transport {
   opacity: 1;
   pointer-events: auto;
+}
+@media (hover: none) {
+  castwright-demo[data-controls="hover"] .castwright-transport {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

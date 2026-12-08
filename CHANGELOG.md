@@ -5,9 +5,29 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Added
+
+- **Astro:** `<TerminalDemo />` forwards `speed`, `speedControl`, and `copy` props and accepts `poster="marker:<label>"` in TypeScript.
+- **Player:** `HTMLElementTagNameMap` declaration for `<castwright-demo>`.
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).
+
+### Fixed
+
+- **Player:** the copy button excludes the inline `<script type="application/json" data-castwright-cast>` payload instead of copying raw JSON alongside the terminal text.
+- **Player:** `.castwright-screen` sets `box-sizing: content-box` so global `border-box` resets no longer clip the bottom terminal row; screen and transport force `direction: ltr` on RTL pages; `controls="hover"` stays visible on touch-only devices (`@media (hover: none)`).
+- **Player:** `prefers-reduced-motion: reduce` combined with `loop` no longer starts animating after scrolling out and back into view; `poster` at the end of a cast restarts cleanly on Play and honours `autoplay`; non-finite `seek()` inputs like `NaN` are ignored; `mount().destroy()` is idempotent and restores the host's original children; nested `<style>` elements are unmirrored cleanly under strict CSP; empty theme fields are omitted for xterm.js.
+- **Astro:** `jsonForScript(undefined)` serialises as `null` instead of throwing, and `reservedHeightPx()` ignores non-positive or non-finite row counts.
+- **Vite:** `handleHotUpdate` invalidates dependent demo modules when a `show:` snippet is edited in dev mode.
+- **SVG & Raster:** pure alternate-screen casts no longer render blank SVGs; shrink-resize events clear ghost rows; headless terminals are always disposed in `try/finally`; `loopDelay` and `animation-duration` are clamped; signal-terminated `agg`/`ffmpeg` runs report the signal instead of `exit null`.
+- **Parser, Tape & `show:`:** fixed emoji and CRLF source offsets, carriage-return `columnWidth()` resets, `env: null` validation, prototype lookups in CLI formats/commands and `.tape` keys, case-insensitive `Ctrl+c` and duration/repeat limits in `.tape`, `Set Padding ""`, uppercase extensions and `..`-prefixed filenames in `show:`, `show:` theme validation in `castwright validate`, and defensive copies in `resolveTheme()`.
+
+### Security
+
+- **CLI:** HTML-escape the filename in the `castwright dev` page template.
+- **exec:** strip ANSI escape sequences before scanning output for secrets and home-directory paths so coloured tokens no longer bypass warnings.
 
 
 ## [0.6.0] - 2026-11-08

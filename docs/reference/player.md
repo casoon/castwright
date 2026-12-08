@@ -49,7 +49,8 @@ The YAML parser is never shipped to a browser.
 
 - `visible` — the transport is always shown. The default.
 - `hover` — the transport is overlaid on the terminal and revealed on hover or keyboard
-  focus. Visually absent, but still a real focusable pause control, which an autoplaying
+  focus (and stays visible on touch-only devices where hover is unavailable). Visually
+  absent on pointer devices, but still a real focusable pause control, which an autoplaying
   loop needs. See [Accessibility](../../guides/accessibility/).
 - `none` — no transport at all. Appropriate for a short demo that does not loop; the
   player warns when it is combined with autoplay on something that loops or runs past five
@@ -173,8 +174,9 @@ Seeking is a replay rather than a skip: terminal state is cumulative, so jumping
 moment means re-feeding every byte up to it with the timing suppressed. Starting to write
 from the middle would show a broken screen.
 
-Every method is a no-op after `destroy()`, which also restores the host's `role`,
-`aria-label`, `data-*` and `--castwright-*` values to what they were before `mount()`.
+Every method is a no-op after `destroy()`, which also restores the host's original
+children, `role`, `aria-label`, `data-*` and `--castwright-*` values to what they were
+before `mount()`.
 
 If the terminal was resized by an asciicast `r` event, seeking, restarting and looping
 restore the authored size first.

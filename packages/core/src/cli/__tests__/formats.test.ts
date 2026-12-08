@@ -7,7 +7,9 @@ describe('formats', () => {
     expect(getFormat('svg')?.extension).toBe('svg');
   });
 
-  it('returns undefined for an unknown format', () => {
+  it('returns undefined for an unknown format or prototype property', () => {
     expect(getFormat('png')).toBeUndefined();
+    expect(getFormat('toString')).toBeUndefined();
+    expect(getFormat('constructor')).toBeUndefined();
   });
 });

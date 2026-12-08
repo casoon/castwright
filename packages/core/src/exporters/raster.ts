@@ -27,9 +27,9 @@ function run(tool: string, args: string[]): void {
   }
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new ExternalToolError(
-      `'${tool}' failed (exit ${result.status}):\n${result.stderr.trim()}`,
-    );
+    const how = result.signal ? `signal ${result.signal}` : `exit ${result.status}`;
+    const stderr = (result.stderr ?? '').trim();
+    throw new ExternalToolError(`'${tool}' failed (${how}):${stderr ? `\n${stderr}` : ''}`);
   }
 }
 

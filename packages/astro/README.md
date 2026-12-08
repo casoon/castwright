@@ -58,7 +58,8 @@ Without a slot the build warns, and assistive technology gets an empty box until
 loads. Without `demo`, the height is only reserved when `rows` is set.
 
 `demo` and `src` aside, the props mirror the element's attributes: `autoplay`, `loop`,
-`loopDelay`, `poster`, `cols`, `rows`, `label`, `title`, `chrome`, `controls`, `class`.
+`loopDelay`, `speed`, `speedControl`, `copy`, `poster`, `cols`, `rows`, `label`, `title`,
+`chrome`, `controls`, `class`.
 
 ## Licence
 

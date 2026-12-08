@@ -13,7 +13,7 @@
 
 import { readFile, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { SENSITIVE } from '../exec/resolve.js';
 import { CastwrightParseError } from '../parser/errors.js';
 import type { ThemeName } from '../themes/index.js';
@@ -66,7 +66,7 @@ async function realpathLoose(path: string): Promise<string> {
 
 function isInside(root: string, target: string): boolean {
   const rel = relative(root, target);
-  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
 function stepError(step: ShowStep, file: string, message: string): CastwrightParseError {
@@ -146,7 +146,7 @@ async function readShown(
     lines = lines.slice(from - 1, to);
   }
 
-  const lang = step.lang ?? extname(path).slice(1);
+  const lang = step.lang ?? extname(path).slice(1).toLowerCase();
   if (lang === '') {
     throw stepError(
       step,
@@ -263,14 +263,20 @@ export async function validateShowSteps(
 ): Promise<void> {
   const shows = script.steps.filter((step): step is ShowStep => step.kind === 'show');
   if (shows.length === 0) return;
-  const languages = await import('shiki').then(
-    (shiki) => new Set(Object.keys(shiki.bundledLanguages)),
+  const shikiInfo = await import('shiki').then(
+    (shiki) => ({
+      languages: new Set(Object.keys(shiki.bundledLanguages)),
+      themes: new Set(Object.keys(shiki.bundledThemes)),
+    }),
     () => undefined,
   );
   for (const step of shows) {
     const { lang } = await readShown(step, file, options);
-    if (languages && !languages.has(lang) && !SPECIAL_LANGUAGES.has(lang)) {
+    if (shikiInfo && !shikiInfo.languages.has(lang) && !SPECIAL_LANGUAGES.has(lang)) {
       throw stepError(step, file, `step 'show': unknown language '${lang}'`);
+    }
+    if (shikiInfo && step.theme !== undefined && !shikiInfo.themes.has(step.theme)) {
+      throw stepError(step, file, `step 'show': unknown theme '${step.theme}'`);
     }
   }
 }

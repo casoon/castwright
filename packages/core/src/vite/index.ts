@@ -28,7 +28,16 @@ interface VitePluginLike {
     id: string,
   ) => Promise<{ code: string; map: null } | null> | { code: string; map: null } | null;
   configResolved?: (config: { root: string }) => void;
-  handleHotUpdate?: (ctx: { file: string; server: { ws: { send: (p: unknown) => void } } }) => void;
+  handleHotUpdate?: (ctx: {
+    file: string;
+    server: {
+      moduleGraph: {
+        getModulesByFile(file: string): Set<unknown> | undefined;
+        invalidateModule(mod: unknown): void;
+      };
+      ws: { send: (p: unknown) => void };
+    };
+  }) => unknown[] | undefined;
 }
 
 export interface CastwrightPluginOptions {
@@ -85,6 +94,10 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
   const emitFinalFrame = options.emitFinalFrame ?? true;
   const allowExec = options.allowExec ?? false;
   let root = options.root;
+  // Maps resolved `show:` file paths to the demo module IDs that depend on them,
+  // so editing a shown snippet invalidates and reloads the demo in Vite dev.
+  const showDeps = new Map<string, Set<string>>();
+  const depsByModule = new Map<string, Set<string>>();
 
   return {
     name: 'castwright',
@@ -94,6 +107,21 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
 
     configResolved(config) {
       root ??= config.root;
+    },
+
+    handleHotUpdate({ file, server }) {
+      const dependents = showDeps.get(resolve(file));
+      if (!dependents || dependents.size === 0) return;
+      const affected: unknown[] = [];
+      for (const id of dependents) {
+        const mods = server.moduleGraph.getModulesByFile(id);
+        if (!mods) continue;
+        for (const mod of mods) {
+          server.moduleGraph.invalidateModule(mod);
+          affected.push(mod);
+        }
+      }
+      return affected.length > 0 ? affected : undefined;
     },
 
     async transform(code, id) {
@@ -116,9 +144,27 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
         // recompile the demo, in dev (HMR) and in watch builds alike. Watched
         // before it is read, so a file that does not exist yet is picked up
         // when it appears.
-        for (const step of executed.script.steps) {
-          if (step.kind === 'show') this.addWatchFile(resolve(dirname(file), step.file));
+        const prevDeps = depsByModule.get(file);
+        if (prevDeps) {
+          for (const dep of prevDeps) {
+            const set = showDeps.get(dep);
+            set?.delete(file);
+            if (set?.size === 0) showDeps.delete(dep);
+          }
         }
+        const nextDeps = new Set<string>();
+        for (const step of executed.script.steps) {
+          if (step.kind === 'show') {
+            const dep = resolve(dirname(file), step.file);
+            this.addWatchFile(dep);
+            nextDeps.add(dep);
+            const set = showDeps.get(dep) ?? new Set<string>();
+            set.add(file);
+            showDeps.set(dep, set);
+          }
+        }
+        if (nextDeps.size > 0) depsByModule.set(file, nextDeps);
+        else depsByModule.delete(file);
         const { script } = await resolveShowSteps(executed.script, file, {
           ...(root === undefined ? {} : { root }),
           ...(options.allowShowOutsideRoot ? { allowOutsideRoot: true } : {}),
