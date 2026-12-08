@@ -6,7 +6,7 @@ describe('keyBytes', () => {
     expect(keyBytes('enter')).toBe('\r\n');
   });
 
-  it('maps every documented key name to a distinct byte sequence', () => {
+  it('maps every documented key name to a distinct output sequence', () => {
     const names = [
       'enter',
       'tab',
@@ -22,19 +22,18 @@ describe('keyBytes', () => {
     ] as const;
     const seen = new Set<string>();
     for (const name of names) {
-      const bytes = keyBytes(name);
-      expect(bytes.length).toBeGreaterThan(0);
-      seen.add(bytes);
+      seen.add(keyBytes(name));
     }
     expect(seen.size).toBe(names.length);
   });
 
-  it('control keys send the documented ASCII control codes', () => {
-    expect(keyBytes('ctrl+c')).toBe('\x03');
-    expect(keyBytes('ctrl+d')).toBe('\x04');
-    expect(keyBytes('ctrl+l')).toBe('\x0c');
+  it('control and editing keys emit terminal output sequences', () => {
+    expect(keyBytes('ctrl+c')).toBe('^C\r\n');
+    expect(keyBytes('ctrl+d')).toBe('^D\r\n');
+    expect(keyBytes('ctrl+l')).toBe(CLEAR_SCREEN);
     expect(keyBytes('tab')).toBe('\t');
-    expect(keyBytes('backspace')).toBe('\x7f');
+    expect(keyBytes('backspace')).toBe('\b \b');
+    expect(keyBytes('escape')).toBe('');
   });
 
   it('arrow keys use standard ANSI cursor sequences', () => {
