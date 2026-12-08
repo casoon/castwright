@@ -89,6 +89,9 @@ importers:
       '@casoon/castwright-player':
         specifier: workspace:^
         version: link:../player
+      '@casoon/runemark':
+        specifier: ^1.0.0
+        version: 1.0.0
       '@xterm/headless':
         specifier: ^6.0.0
         version: 6.0.0
@@ -445,6 +448,10 @@ packages:
     resolution: {integrity: sha512-mJSljM3DnMx9CvMa+BatI+EIT8nnUiqCPBgTK0HjxNltNGUVbgug9mPPHfTOHdHk71zCysg4S5B2WlHn3TM1nQ==}
     peerDependencies:
       astro: ^7.3.2
+
+  '@casoon/runemark@1.0.0':
+    resolution: {integrity: sha512-JhLa6Oc58Hzk/9kp7XMrEKfE3r90B7shc49bqwc4RgpXG1wWQyji0aqHcuH14/JFmYl/KpYQzcB26ycjr75lxw==}
+    engines: {node: '>=20'}
 
   '@changesets/apply-release-plan@8.1.1':
     resolution: {integrity: sha512-nk2Hbq3M9NeHMdaIRBDvawKrQJzXB9sGyBUE5yWnIKtvdcNCPj75zBekJYr0gTT2ecJH3eFeTrc8eisPImcv0Q==}
@@ -2657,6 +2664,8 @@ snapshots:
       - '@astrojs/markdown-remark'
       - '@astrojs/markdown-satteri'
       - '@types/node'
+
+  '@casoon/runemark@1.0.0': {}
 
   '@changesets/apply-release-plan@8.1.1':
     dependencies:
