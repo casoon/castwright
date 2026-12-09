@@ -98,7 +98,17 @@ const faqItems = [
         copy
         fullscreen
         label="Terminal demo: install, validate and build with castwright"
-        style={heroReservedPx ? `--castwright-reserved-height: ${heroReservedPx}px` : undefined}
+        style={[
+          heroReservedPx ? `--castwright-reserved-height: ${heroReservedPx}px` : '',
+          hero.cast.header.theme?.background
+            ? `--castwright-cast-bg: ${hero.cast.header.theme.background}`
+            : '',
+          hero.cast.header.theme?.foreground
+            ? `--castwright-cast-fg: ${hero.cast.header.theme.foreground}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('; ')}
       >
         <script
           type="application/json"
@@ -184,6 +194,29 @@ const faqItems = [
     max-width: 100%;
     --castwright-radius: 12px;
     --castwright-shadow: none;
+  }
+  .hero-player:not([data-chrome]) {
+    display: block;
+    min-height: var(--castwright-reserved-height, 0);
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(
+      to bottom,
+      #2a2a32 0 30px,
+      var(--castwright-cast-bg, #1e1e2e) 30px 100%
+    );
+    color: var(--castwright-cast-fg, #cdd6f4);
+  }
+  .hero-player:not([data-chrome]) > pre {
+    margin: 0;
+    padding: 42px 12px 12px;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 18px;
+    overflow: hidden;
+    white-space: pre;
   }
   .how {
     max-width: var(--max);

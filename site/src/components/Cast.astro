@@ -6,7 +6,7 @@
  */
 import { CodeBlock, Demo } from '@casoon/pages-theme/components';
 import { url } from '@casoon/pages-theme/url';
-import { jsonForScript } from '../../../packages/astro/src/inline-json';
+import { jsonForScript, reservedHeightPx } from '../../../packages/astro/src/inline-json';
 import { siteDemo } from '../demos';
 
 interface Props {
@@ -45,6 +45,23 @@ const {
 const demo = siteDemo(name, theme);
 const label = lang === 'de' ? `Terminal-Demo: ${title}` : `Terminal demo: ${title}`;
 const sourceLabel = lang === 'de' ? 'Quelle:' : 'Source:';
+const reservedPx = reservedHeightPx({
+  castRows: demo.cast.header.height,
+  rows: undefined,
+  chrome,
+  controls,
+});
+const preStyle = [
+  reservedPx ? `--castwright-reserved-height: ${reservedPx}px` : '',
+  demo.cast.header.theme?.background
+    ? `--castwright-cast-bg: ${demo.cast.header.theme.background}`
+    : '',
+  demo.cast.header.theme?.foreground
+    ? `--castwright-cast-fg: ${demo.cast.header.theme.foreground}`
+    : '',
+]
+  .filter(Boolean)
+  .join('; ');
 ---
 
 <Demo title={title} lead={lead} label={label}>
@@ -72,6 +89,7 @@ const sourceLabel = lang === 'de' ? 'Quelle:' : 'Source:';
     speed-control={speedControl ? '' : undefined}
     copy={copy ? '' : undefined}
     fullscreen={fullscreen ? '' : undefined}
+    style={preStyle || undefined}
   >
     <script
       type="application/json"
@@ -91,5 +109,34 @@ const sourceLabel = lang === 'de' ? 'Quelle:' : 'Source:';
   }
   .cast-source[open] summary {
     margin-bottom: 10px;
+  }
+  castwright-demo:not([data-chrome]) {
+    display: block;
+    min-height: var(--castwright-reserved-height, 0);
+    border-radius: var(--castwright-radius, 10px);
+    overflow: hidden;
+    background: linear-gradient(
+      to bottom,
+      #2a2a32 0 30px,
+      var(--castwright-cast-bg, #1e1e2e) 30px 100%
+    );
+    color: var(--castwright-cast-fg, #cdd6f4);
+  }
+  castwright-demo[chrome="none"]:not([data-chrome]) {
+    background: var(--castwright-cast-bg, #1e1e2e);
+  }
+  castwright-demo:not([data-chrome]) > pre {
+    margin: 0;
+    padding: 42px 12px 12px;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 18px;
+    overflow: hidden;
+    white-space: pre;
+  }
+  castwright-demo[chrome="none"]:not([data-chrome]) > pre {
+    padding-top: 12px;
   }
 </style>

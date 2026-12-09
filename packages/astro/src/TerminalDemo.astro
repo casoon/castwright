@@ -83,7 +83,15 @@ if (!demo && !src) {
   );
 }
 
-const cast = demo?.cast as { header?: { width?: number; height?: number } } | undefined;
+const cast = demo?.cast as
+  | {
+      header?: {
+        width?: number;
+        height?: number;
+        theme?: { background?: string; foreground?: string };
+      };
+    }
+  | undefined;
 // Slot content is the fallback for `src`, and overrides the final frame.
 const hasSlot = Astro.slots.has('default');
 if (!demo && !hasSlot) {
@@ -103,6 +111,13 @@ const reservedPx = reservedHeightPx({
   controls,
 });
 const reservedHeight = reservedPx === undefined ? undefined : `${reservedPx}px`;
+const inlineStyle = [
+  reservedHeight ? `--castwright-reserved-height: ${reservedHeight}` : '',
+  cast?.header?.theme?.background ? `--castwright-cast-bg: ${cast.header.theme.background}` : '',
+  cast?.header?.theme?.foreground ? `--castwright-cast-fg: ${cast.header.theme.foreground}` : '',
+]
+  .filter(Boolean)
+  .join('; ');
 ---
 
 <castwright-demo
@@ -123,7 +138,7 @@ const reservedHeight = reservedPx === undefined ? undefined : `${reservedPx}px`;
   title-text={title}
   chrome={chrome}
   controls={controls}
-  style={reservedHeight ? `--castwright-reserved-height: ${reservedHeight}` : undefined}
+  style={inlineStyle || undefined}
 >
   {demo && (
     <script
@@ -141,3 +156,47 @@ const reservedHeight = reservedPx === undefined ? undefined : `${reservedPx}px`;
   // no matter how many demos it contains.
   import '@casoon/castwright-player';
 </script>
+
+<style is:global>
+  /* Pre-upgrade appearance: match the dark terminal window before JS mounts so
+     there is no white/unstyled FOUC between SSR paint and xterm.js upgrade. */
+  castwright-demo:not([data-chrome]) {
+    display: block;
+    min-height: var(--castwright-reserved-height, 0);
+    border-radius: var(--castwright-radius, 10px);
+    overflow: hidden;
+    background: linear-gradient(
+      to bottom,
+      var(--castwright-chrome-bg, #2a2a32) 0 30px,
+      var(--castwright-cast-bg, #1e1e2e) 30px 100%
+    );
+    color: var(--castwright-cast-fg, #cdd6f4);
+    box-shadow: var(--castwright-shadow, 0 8px 30px rgb(0 0 0 / 0.22));
+  }
+  castwright-demo[chrome="none"]:not([data-chrome]) {
+    background: var(--castwright-cast-bg, #1e1e2e);
+  }
+  castwright-demo:not([data-chrome]) > pre {
+    margin: 0;
+    padding: 42px 12px 12px;
+    background: transparent;
+    color: inherit;
+    font-family: var(
+      --castwright-font,
+      ui-monospace,
+      "SF Mono",
+      "Cascadia Mono",
+      "JetBrains Mono",
+      Menlo,
+      Consolas,
+      monospace
+    );
+    font-size: 14px;
+    line-height: 18px;
+    overflow: hidden;
+    white-space: pre;
+  }
+  castwright-demo[chrome="none"]:not([data-chrome]) > pre {
+    padding-top: 12px;
+  }
+</style>
