@@ -1,0 +1,233 @@
+---
+import { readFile } from 'node:fs/promises';
+import config from 'virtual:casoon-pages/config';
+import {
+  Badge,
+  Badges,
+  Button,
+  CodeBlock,
+  Facts,
+  Faq,
+  Features,
+  Hero,
+  Install,
+  Quickstart,
+  ReleaseHighlights,
+} from '@casoon/pages-theme/components';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
+import { url } from '@casoon/pages-theme/url';
+import { jsonForScript, reservedHeightPx } from '../../../../packages/astro/src/inline-json';
+import Diagram from '../../components/Diagram.astro';
+import { siteDemo } from '../../demos';
+
+const hero = siteDemo('hero');
+const heroReservedPx = reservedHeightPx({
+  castRows: hero.cast.header.height,
+  rows: undefined,
+  chrome: 'window',
+  controls: 'hover',
+});
+
+const latestRelease = config.changelog
+  ? parseChangelog(await readFile(config.changelog, 'utf8')).find(
+      (r) => r.version.toLowerCase() !== 'unreleased',
+    )
+  : undefined;
+
+const alternates = [
+  { lang: 'en' as const, href: url() },
+  { lang: 'de' as const, href: url('de/') },
+];
+---
+
+<Base
+  lang="de"
+  description="Deklarative Terminal-Demos fürs Web. Eine kurze YAML-Datei kompiliert zu asciicast v2 und läuft als echtes Terminal im Browser — oder als animiertes SVG."
+  alternates={alternates}
+>
+  <Hero
+    title="Terminal-Demos, die man schreibt — nicht aufnimmt."
+    lead="Beschreibe eine Terminal-Session in einer kurzen YAML-Datei. castwright macht daraus die Demo für README, Doku oder Landingpage — als animiertes SVG, Live-Terminal oder GIF. Ohne Bildschirmaufnahme, ohne Neuaufnehmen."
+  >
+    <Install
+      commands={[
+        { label: 'pnpm', command: 'pnpm add -D @casoon/castwright' },
+        { label: 'npm', command: 'npm i -D @casoon/castwright' },
+        { label: 'yarn', command: 'yarn add -D @casoon/castwright' },
+      ]}
+    />
+    <Badges>
+      <Badge>Kostenlos · MIT</Badge>
+      <Badge>v{config.version}</Badge>
+      <Badge>Node 22+</Badge>
+      <Badge>asciicast v2</Badge>
+    </Badges>
+    <div slot="output" class="hero-stage">
+      <script is:inline type="module" src={url('/castwright-player.js')}></script>
+      <castwright-demo
+        class="hero-player"
+        autoplay
+        loop
+        controls="hover"
+        speed-control
+        copy
+        fullscreen
+        label="Terminal-Demo: mit castwright installieren, prüfen und bauen"
+        style={heroReservedPx ? `--castwright-reserved-height: ${heroReservedPx}px` : undefined}
+      >
+        <script
+          type="application/json"
+          data-castwright-cast
+          is:inline
+          set:html={jsonForScript(hero.cast)}
+        />
+        <pre>{hero.finalFrame}</pre>
+      </castwright-demo>
+    </div>
+  </Hero>
+
+  <Features
+    heading="Für wen das gedacht ist"
+    items={[
+      {
+        title: 'Alle, die eine CLI zeigen wollen',
+        body: 'Dein README soll das Tool in Aktion zeigen. Statt einer Bildschirmaufnahme, die beim nächsten Release veraltet, liegt eine kleine YAML-Datei neben dem Code — und baut die Demo jederzeit neu.',
+      },
+      {
+        title: 'Doku und Landingpages',
+        body: 'Ein echtes Terminal direkt auf der Seite statt eines Videos: selektierbarer Text, echte Pause-Steuerung, Fullscreen und bei reduzierter Bewegung sofort der Endzustand.',
+      },
+      {
+        title: 'Echte Ausgaben, einmal aufgenommen',
+        body: 'Lass castwright ein Kommando einmal echt ausführen und die exakten Bytes in der Datei festhalten. Jeder spätere Build spielt genau diese Ausgabe ab — auf jeder Maschine. Auch bestehende VHS-.tape-Dateien laufen direkt.',
+      },
+    ]}
+  />
+
+  <Facts
+    items={[
+      { value: '4', label: 'Ausgabeformate: cast, SVG, GIF und MP4' },
+      { value: '7+', label: 'integrierte Themes + eigene Inline-Paletten' },
+      { value: '0', label: 'Skripte im SVG — läuft direkt auf GitHub' },
+      { value: '0', label: 'Headless-Browser in deinem Build' },
+    ]}
+  />
+
+  <section class="how" aria-labelledby="how-heading">
+    <h2 id="how-heading">So funktioniert es</h2>
+    <div class="text">
+      <p>
+        Eine Szene ist eine Liste von Schritten: ein Kommando, das getippt wird, seine Ausgabe, eine
+        Datei mit Syntax-Highlighting oder eine Pause. Du schreibst sie wie jede andere Datei im
+        Repository und prüfst Änderungen direkt im Diff.
+      </p>
+      <p>
+        castwright kompiliert die Szene deterministisch in eine Standard-asciicast-Datei — Byte für
+        Byte identisch bei jedem Build. Daraus entsteht genau das Format, das du brauchst: ein
+        Live-Player für die Website, ein animiertes SVG fürs README oder GIF und MP4 für alles
+        andere.
+      </p>
+    </div>
+    <Diagram name="how-it-works" format="svg" narrow={{ width: 384, height: 520 }} />
+    <div class="links">
+      <Button href={url('docs/guides/writing-demos/')} variant="secondary">Demos schreiben</Button>
+      <Button href={url('docs/guides/recipes/')} variant="secondary">Rezepte</Button>
+      <Button href={url('de/demo/')} variant="quiet">Live-Demo ansehen →</Button>
+    </div>
+  </section>
+
+  <Quickstart
+    lead="Von einer leeren Datei zur Demo im README. Den Live-Player auf deiner Website, den kompletten Einstieg und alle Optionen findest du in der Dokumentation."
+    steps={[
+      'Schreibe eine <code>demo.terminal.yaml</code> mit den Kommandos und ihren Ausgaben.',
+      'Baue daraus mit einem Befehl ein animiertes SVG.',
+      'Binde es im README als <code>&lt;img&gt;</code> ein — oder spiele es über das Vite-Plugin bzw. die Astro-Komponente direkt auf der Seite ab.',
+    ]}
+  >
+    <CodeBlock code="npx castwright build demo.terminal.yaml --format svg" lang="sh" label="Build" />
+  </Quickstart>
+
+  {latestRelease && <ReleaseHighlights release={latestRelease} />}
+
+  <Faq
+    items={[
+      {
+        q: 'Was genau erzeugt ein Build?',
+        a: 'Eine Standard-asciicast-v2-Datei. Daraus entsteht ein interaktiver Web-Player, ein animiertes SVG fürs README oder über agg und ffmpeg ein GIF bzw. MP4 — je nachdem, was du brauchst.',
+      },
+      {
+        q: 'Braucht castwright einen Headless-Browser oder eine Bildschirmaufnahme?',
+        a: 'Nein. Der Compiler läuft in reinem Node.js, und derselbe Input erzeugt immer exakt dieselben Bytes — keine Systemuhr, kein ungeseedeter Zufall. Ein kompilierter Cast lässt sich committen und im Diff prüfen.',
+      },
+      {
+        q: 'Kann eine Szene auch echte Kommando-Ausgaben zeigen?',
+        a: 'Ja. Ein exec:-Schritt führt ein Kommando in einem echten Pseudo-Terminal aus, und --record schreibt die exakten Bytes zurück in die YAML-Datei. Ab dann läuft jeder Build ohne erneute Ausführung.',
+      },
+      {
+        q: 'Funktioniert das nur mit Astro?',
+        a: 'Nein. @casoon/astro-castwright ist nur ein dünner Wrapper um das Vite-Plugin, das ebenso mit SvelteKit, Nuxt, Remix, SolidStart, Qwik, VitePress und reinem Vite funktioniert — und ganz ohne Bundler reicht ein einziges Script-Tag.',
+      },
+      {
+        q: 'Ist der Player barrierefrei?',
+        a: 'Ja. Die Kinder des Elements tragen den echten, selektierbaren Endtext für Screenreader und Besucher ohne JavaScript; prefers-reduced-motion zeigt sofort den Endzustand, es gibt immer eine erreichbare Pause-Taste und das Terminal ist niemals eine Tastaturfalle.',
+      },
+    ]}
+  />
+</Base>
+
+<style>
+  /* Let the terminal window stand on its own shadow without the theme's outer
+     animated card border doubling up around the macOS window chrome. */
+  :global(.hero.is-split .output.glow) {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  :global(.hero.is-split .output.glow::before) {
+    content: none;
+  }
+  :global(.hero.is-split .output.glow > .glow-inner) {
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .hero-stage {
+    width: 100%;
+  }
+  .hero-player {
+    width: 100%;
+    max-width: 100%;
+    --castwright-radius: 12px;
+    --castwright-shadow: 0 24px 60px rgb(15 15 25 / 0.26), 0 4px 16px rgb(15 15 25 / 0.14);
+  }
+  .how {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 24px 96px;
+  }
+  h2 {
+    margin: 0 0 14px;
+    color: var(--heading);
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .text {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    gap: 0 48px;
+  }
+  .text p {
+    margin: 0 0 16px;
+    font-size: 15.5px;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+</style>

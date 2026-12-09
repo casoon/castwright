@@ -25,6 +25,7 @@ interface Props {
   speedControl?: boolean;
   copy?: boolean;
   fullscreen?: boolean;
+  lang?: 'en' | 'de';
 }
 
 const {
@@ -39,9 +40,11 @@ const {
   speedControl = false,
   copy = false,
   fullscreen = false,
+  lang = 'en',
 } = Astro.props;
 const demo = siteDemo(name, theme);
-const label = `Terminal demo: ${title}`;
+const label = lang === 'de' ? `Terminal-Demo: ${title}` : `Terminal demo: ${title}`;
+const sourceLabel = lang === 'de' ? 'Quelle:' : 'Source:';
 ---
 
 <Demo title={title} lead={lead} label={label}>
@@ -49,7 +52,7 @@ const label = `Terminal demo: ${title}`;
     source && (
       <details slot="controls" class="cast-source">
         <summary>
-          Source: <code>{demo.path}</code>
+          {sourceLabel} <code>{demo.path}</code>
         </summary>
         <CodeBlock code={demo.source.trimEnd()} lang={demo.lang} />
       </details>

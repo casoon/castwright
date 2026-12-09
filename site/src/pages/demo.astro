@@ -7,11 +7,16 @@ import Cast from '../components/Cast.astro';
 // Every player below is compiled during this build by castwright's own Vite
 // plugin (src/demos.ts); the file each one came from is one click away.
 const themes = ['default', 'dracula', 'solarized-dark', 'github-light'];
+const alternates = [
+  { lang: 'en' as const, href: url('demo/') },
+  { lang: 'de' as const, href: url('de/demo/') },
+];
 ---
 
 <Base
   title="Live demo"
   description="castwright running in the page: realistic scenarios and every feature, compiled during this build and played by the real player."
+  alternates={alternates}
 >
   <div class="page">
     <h1>Live demo</h1>

@@ -35,9 +35,13 @@ const latestRelease = config.changelog
       (r) => r.version.toLowerCase() !== 'unreleased',
     )
   : undefined;
+const alternates = [
+  { lang: 'en' as const, href: url() },
+  { lang: 'de' as const, href: url('de/') },
+];
 ---
 
-<Base>
+<Base alternates={alternates}>
   <Hero
     title="Terminal demos you write, not record."
     lead="Describe a terminal session in a short YAML file. castwright turns it into the demo for your README, docs or landing page — an animated SVG, a live terminal or a GIF. No screen recording, no retakes."

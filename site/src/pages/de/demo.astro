@@ -1,0 +1,188 @@
+---
+import { Callout, CodeBlock, Demo } from '@casoon/pages-theme/components';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { url } from '@casoon/pages-theme/url';
+import Cast from '../../components/Cast.astro';
+
+const themes = ['default', 'dracula', 'solarized-dark', 'github-light'];
+const alternates = [
+  { lang: 'en' as const, href: url('demo/') },
+  { lang: 'de' as const, href: url('de/demo/') },
+];
+---
+
+<Base
+  title="Live-Demo"
+  lang="de"
+  description="castwright live im Browser: realistische Szenarien und alle Features, beim Build kompiliert und vom echten Player abgespielt."
+  alternates={alternates}
+>
+  <div class="page">
+    <h1>Live-Demo</h1>
+    <p class="lead">
+      Alles auf dieser Seite ist der echte Player. Jede Demo wurde während dieses Builds aus der
+      Datei unter „Quelle“ kompiliert — die Kommandos in den Szenarien liefen einmal echt durch,
+      und castwright hat ihre Ausgabe aufgezeichnet.
+    </p>
+
+    <Callout type="tip">
+      Probiere die Steuerung gern per Tastatur aus (Pfeiltasten, <code>k</code>, <code>[</code> /
+      <code>]</code> für Marker) und teste die Seite mit reduzierter Bewegung — dann zeigen alle
+      Demos sofort ihren Endzustand, während die Steuerung weiterhin bedienbar bleibt.
+    </Callout>
+
+    <h2>Szenarien</h2>
+
+    <Cast
+      lang="de"
+      name="first-demo"
+      id="demo-first"
+      title="Eine erste Demo, Ende zu Ende"
+      lead="Demo-Datei schreiben, validieren, als SVG und Cast bauen. Echte castwright-Ausgabe, mit exec: und --record aufgezeichnet."
+    />
+    <Cast
+      lang="de"
+      name="error-fix"
+      id="demo-error"
+      title="Ein Fehler und seine Korrektur"
+      lead="Ein Tippfehler in der Demo-Datei: validate zeigt exakt auf Zeile und Spalte, einzeiliger Fix — und der Build läuft durch."
+    />
+    <Cast
+      lang="de"
+      name="vhs"
+      id="demo-vhs"
+      title="Ein VHS-Tape, unverändert gebaut"
+      lead="examples/vhs.tape in unveränderter VHS-Syntax. Die Kommandos liefen während dieses Builds inklusive verstecktem Setup."
+    />
+
+    <h2>Features</h2>
+
+    <div class="gallery">
+      <Cast
+        lang="de"
+        name="player-features"
+        id="demo-features"
+        title="Marker, Tempo, Copy, Fullscreen & Backspace"
+        lead="Kapitel-Marker auf der Zeitleiste ([ / ] zum Springen), 0,5×–2× Tempo, Kopieren, Vollbild, Bar-Cursor und echtes Backspace."
+        speedControl
+        copy
+        fullscreen
+      />
+      <Cast
+        lang="de"
+        name="show"
+        title="Eine Datei mit Syntax-Highlighting"
+        lead="show: liest eine Datei und färbt sie beim Build mit Shiki ein."
+      />
+      <Cast
+        lang="de"
+        name="recorded"
+        title="Ein echtes Kommando, aufgezeichnet"
+        lead="exec: hat castwright einmal ausgeführt; --record speichert die exakte Ausgabe."
+      />
+      <Cast
+        lang="de"
+        name="keys"
+        title="Tasten und reproduzierbarer Jitter"
+        lead="Tab-Vervollständigung und natürliches Tippen — bei jedem Build Byte für Byte gleich."
+      />
+      <Cast
+        lang="de"
+        name="output-delay"
+        title="Ausgabe Zeile für Zeile"
+        lead="delay: gibt einen Block schrittweise Zeile für Zeile aus."
+      />
+      <Cast
+        lang="de"
+        name="colours"
+        id="demo-colours"
+        title="Farbe und Stil"
+        lead="Benannte Farben folgen dem Theme; #rrggbb ist exakt."
+      />
+    </div>
+
+    <Demo
+      title="Dieselbe Demo als SVG"
+      lead="castwright build --format svg — eine Datei, kein Skript, animiert in einem normalen <img>, auch auf GitHub."
+    >
+      <CodeBlock
+        slot="controls"
+        code={'castwright build error-fix.terminal.yaml --format svg\n\n<img src="error-fix.svg" alt="…">'}
+        lang="shellscript"
+      />
+      <img
+        class="svg-demo"
+        src={url('/svg/error-fix.svg')}
+        alt="castwright validate meldet einen unbekannten Schlüssel 'sped' in Zeile 5, Spalte 5; nach der Korrektur läuft die Validierung durch und der Build schreibt dist/deploy.svg."
+      />
+    </Demo>
+
+    <h2>Ein Cast, vier Themes</h2>
+    <p>
+      Ein Cast speichert Farben als Paletten-Indizes und trägt seine Palette im Header — derselbe
+      kompilierte Cast läuft daher in jedem der sieben mitgelieferten Themes (oder mit einer
+      eigenen Inline-Palette).
+    </p>
+
+    <div class="gallery themes">
+      {
+        themes.map((theme) => (
+          <Cast lang="de" name="hero" theme={theme} title={theme} source={false} />
+        ))
+      }
+    </div>
+
+    <h2>Ohne Fenster-Chrome</h2>
+    <p>
+      Für Hero-Bereiche reicht oft das reine Terminal. Die Steuerung bleibt trotzdem erreichbar —
+      per Hover, Tastaturfokus oder auf Touch-Geräten dauerhaft sichtbar.
+    </p>
+
+    <Cast
+      lang="de"
+      name="hero"
+      id="demo-bare"
+      title="Pur, in Dauerschleife"
+      chrome="none"
+      controls="hover"
+      source={false}
+      lead={'<TerminalDemo demo={demo} autoplay loop chrome="none" controls="hover" />'}
+    />
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: 28px;
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 56px 24px 96px;
+  }
+  .page > h1 {
+    margin: 0;
+  }
+  .page > .lead {
+    max-width: 68ch;
+    margin: -16px 0 0;
+    color: var(--muted);
+  }
+  .page > h2 {
+    margin: 20px 0 0;
+  }
+  .page > p {
+    max-width: 68ch;
+    margin: -16px 0 0;
+  }
+  .gallery {
+    display: grid;
+    gap: 28px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    align-items: start;
+  }
+  .svg-demo {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+</style>
