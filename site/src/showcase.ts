@@ -100,34 +100,33 @@ const entries: EntrySpec[] = [
   {
     slug: 'basic',
     group: 'Authoring',
-    title: 'Install and run',
+    title: 'Install & run',
     globKey: '../../examples/basic.terminal.yaml',
     file: 'examples/basic.terminal.yaml',
     lang: 'yaml',
     tags: ['run', 'output', 'colour'],
-    description:
-      'The shape most demos take: a command typed at a prompt, line-by-line output with `delay:`, and a hold at the end.',
+    description: 'Commands typed at a prompt, line-by-line output with `delay:`, and a final hold.',
     notes: (cast) => {
       const s = castStats(cast);
       return [
         {
           term: 'run:',
-          text: 'Types the command one character at a time at the current prompt and presses Enter.',
-          result: '2 commands compiled into timed "o" events',
+          text: 'Types each command character by character and presses Enter.',
+          result: '2 commands',
         },
         {
           term: 'delay: 250',
-          text: 'Prints a multi-line output block one line every 250 ms instead of all at once.',
-          result: '3 checklist lines paced over 0.5s',
+          text: 'Prints a multi-line block one line every 250 ms.',
+          result: '3 paced lines',
         },
         {
-          term: '{green} / {cyan}',
-          text: 'Inline colour tags compile to standard ANSI SGR sequences that follow the active theme.',
-          result: 'portable across all 7 bundled themes',
+          term: '{green}',
+          text: 'Named colour tags compile to theme-aware ANSI SGR.',
+          result: 'works across all 7 themes',
         },
         {
-          term: 'Compiled cast',
-          text: 'Deterministic asciicast v2 NDJSON produced at build time.',
+          term: 'Cast',
+          text: 'Deterministic asciicast v2 produced at build time.',
           result: `${s.grid} · ${s.events} events · ${s.duration}`,
         },
       ];
@@ -153,34 +152,34 @@ const entries: EntrySpec[] = [
   {
     slug: 'interactive',
     group: 'Authoring',
-    title: 'Keys, prompts and jitter',
+    title: 'Keys & jitter',
     globKey: '../../examples/interactive.terminal.yaml',
     file: 'examples/interactive.terminal.yaml',
     lang: 'yaml',
     tags: ['type', 'key', 'jitter', 'seed'],
     description:
-      'Tab completion, a mid-session `prompt:` change, and seeded per-character typing jitter that stays 100% reproducible.',
+      'Tab completion, a mid-session `prompt:` change, and seeded typing jitter that stays reproducible.',
     notes: (cast) => {
       const s = castStats(cast);
       return [
         {
           term: 'seed: 1',
-          text: 'Seeds the mulberry32 PRNG used for `jitter: 0.15`, so human-looking typing never causes noisy diffs in CI.',
-          result: 'byte-identical .cast on every build',
+          text: 'Seeds per-character jitter so human typing never drifts in CI.',
+          result: 'byte-identical builds',
         },
         {
-          term: 'type: + key:',
-          text: 'Splits typing from pressing `tab` and `enter`, letting you pause between keystrokes.',
-          result: 'fine-grained timing control',
+          term: 'type + key',
+          text: 'Separates typing from Tab and Enter for exact pauses.',
+          result: 'tab completion flow',
         },
         {
           term: 'prompt:',
-          text: 'Switches the prompt mid-session with inline colour markup (`{green}➜{/} `).',
-          result: 'applies to every following run: step',
+          text: 'Switches the prompt mid-session with inline markup.',
+          result: 'green arrow prompt',
         },
         {
-          term: 'Compiled cast',
-          text: 'Deterministic asciicast v2 output ready for the web player or SVG export.',
+          term: 'Cast',
+          text: 'Deterministic asciicast v2 ready for player or SVG.',
           result: `${s.grid} · ${s.events} events · ${s.duration}`,
         },
       ];
@@ -206,34 +205,34 @@ const entries: EntrySpec[] = [
   {
     slug: 'features',
     group: 'Authoring',
-    title: 'Markers, backspace & cursor',
+    title: 'Markers & cursor',
     globKey: './demos/player-features.terminal.yaml',
     file: 'site/src/demos/player-features.terminal.yaml',
     lang: 'yaml',
     tags: ['marker', 'backspace', 'cursor', 'v0.8'],
     description:
-      'Chapter markers (`marker:`) on the seek bar, real `key: backspace` erasing (`\\b \\b`) for a fixed typo, and a blinking bar cursor.',
+      'Chapter ticks via `marker:`, real `key: backspace` erasing for a fixed typo, and a blinking bar cursor.',
     notes: (cast) => {
       const s = castStats(cast);
       return [
         {
           term: 'marker:',
-          text: 'Emits asciicast v2 `"m"` events that appear as clickable chapter ticks on the seek bar (`[` / `]` keys).',
-          result: `${s.markers} chapter markers (typo, export)`,
+          text: 'Adds clickable chapter ticks on the seek bar ([ and ] keys).',
+          result: `${s.markers} chapters (typo, export)`,
         },
         {
-          term: 'key: backspace',
-          text: 'Emits `\\b \\b` to visibly erase a mistyped command character by character before retyping it.',
-          result: 'realistic typo correction',
+          term: 'backspace',
+          text: 'Erases mistyped characters visibly before retyping.',
+          result: 'emits \\b \\b sequences',
         },
         {
-          term: 'cursor: bar',
-          text: 'Configures the cursor shape (`block`, `bar`, `underline`) and blink state right in the terminal header.',
-          result: 'carried into both player & SVG',
+          term: 'cursor',
+          text: 'Sets cursor shape (block, bar, underline) and blink.',
+          result: 'blinking bar cursor',
         },
         {
-          term: 'Compiled cast',
-          text: 'Watch this exact cast live on the Live demo page with speed control, copy and fullscreen enabled.',
+          term: 'Cast',
+          text: 'Also playable live on the Demo page with speed & fullscreen.',
           result: `${s.grid} · ${s.events} events · ${s.duration}`,
         },
       ];
@@ -259,34 +258,34 @@ const entries: EntrySpec[] = [
   {
     slug: 'colours',
     group: 'Styling & code',
-    title: 'Colour and style',
+    title: 'Colour & style',
     globKey: '../../examples/colors.terminal.yaml',
     file: 'examples/colors.terminal.yaml',
     lang: 'yaml',
     tags: ['markup', 'sgr', 'true-colour'],
     description:
-      'Inline markup compiles to ANSI SGR: named colours follow the theme palette, `{#rrggbb}` and `{bg-#rrggbb}` emit exact 24-bit colour.',
+      'Named colours follow the theme palette; `#rrggbb` and `bg-#rrggbb` emit exact 24-bit colour.',
     notes: (cast) => {
       const s = castStats(cast);
       return [
         {
-          term: '{green} / {bg-blue}',
-          text: 'Named foreground and background tags map to palette indices 0–15, so switching themes recolours them automatically.',
+          term: '{green}',
+          text: 'Named colours map to palette indices 0–15 and adapt to themes.',
           result: 'theme-aware ANSI SGR',
         },
         {
           term: '{#a6e3a1}',
-          text: 'Hex foreground (`{#rrggbb}`) and background (`{bg-#rrggbb}`) tags emit 24-bit true-colour sequences.',
-          result: 'exact brand colours in any theme',
+          text: 'Hex foreground and background tags emit 24-bit true colour.',
+          result: 'exact brand colours',
         },
         {
-          term: 'Nested styles',
-          text: '`{bold}`, `{dim}`, `{italic}`, `{underline}`, `{inverse}` and `{strikethrough}` nest cleanly and restore the outer style on `{/}`.',
+          term: 'Styles',
+          text: 'Bold, dim, italic, underline, inverse and strikethrough nest cleanly.',
           result: 'stack-based SGR emitter',
         },
         {
-          term: 'Compiled cast',
-          text: 'Carries the `catppuccin-mocha` palette in the asciicast v2 header.',
+          term: 'Cast',
+          text: 'Stores the catppuccin-mocha palette in the asciicast header.',
           result: `${s.grid} · ${s.events} events · ${s.duration}`,
         },
       ];
@@ -312,34 +311,34 @@ const entries: EntrySpec[] = [
   {
     slug: 'show',
     group: 'Styling & code',
-    title: 'A file, highlighted',
+    title: 'Highlighted file',
     globKey: '../../examples/show.terminal.yaml',
     file: 'examples/show.terminal.yaml',
     lang: 'yaml',
     tags: ['show', 'shiki', 'true-colour'],
     description:
-      '`show:` reads a real source file at build time and syntax-highlights it with Shiki into 24-bit ANSI — zero highlighter shipped to the browser.',
+      '`show:` highlights a real project file with Shiki at build time into 24-bit ANSI — nothing extra in the browser.',
     notes: (cast) => {
       const s = castStats(cast);
       return [
         {
           term: 'show:',
-          text: 'Reads `snippets/astro.config.ts` relative to the demo file (sandboxed inside the project root by default).',
-          result: 'always in sync with real source files',
+          text: 'Reads snippets/astro.config.ts relative to the demo file.',
+          result: 'always in sync with code',
         },
         {
-          term: 'Shiki at build',
-          text: 'Highlights tokens into 24-bit SGR escape sequences during compilation; the browser player needs no Shiki bundle.',
-          result: '0 KB syntax highlighter in browser',
+          term: 'Shiki',
+          text: 'Highlights tokens into 24-bit ANSI during the build.',
+          result: '0 KB highlighter in browser',
         },
         {
-          term: 'Auto-detection',
-          text: 'Infers the language from the extension or filename (`Dockerfile`, `Makefile`, dotfiles), or accepts `lang:` and `lines:`.',
-          result: 'TypeScript detected from .ts',
+          term: 'Auto lang',
+          text: 'Detects language from extensions, Dockerfile, Makefile or dotfiles.',
+          result: 'TypeScript from .ts',
         },
         {
-          term: 'Compiled cast',
-          text: 'Vite hot-reloads the demo automatically whenever the referenced source file changes.',
+          term: 'Cast',
+          text: 'Vite hot-reloads the demo whenever the source file changes.',
           result: `${s.grid} · ${s.events} events · ${s.duration}`,
         },
       ];
@@ -365,34 +364,34 @@ const entries: EntrySpec[] = [
   {
     slug: 'recorded',
     group: 'Real commands & tapes',
-    title: 'A recorded command',
+    title: 'Recorded CLI',
     globKey: '../../examples/recorded.terminal.yaml',
     file: 'examples/recorded.terminal.yaml',
     lang: 'yaml',
     tags: ['exec', 'record', 'raw'],
     description:
-      'Real CLI output captured once via `exec:` + `--record` and written back into the YAML as `output.raw`, so future builds never re-run the command.',
+      'Real CLI output captured once via `exec:` + `--record` and saved back as `output.raw` for deterministic builds.',
     notes: (cast) => {
       const s = castStats(cast);
       return [
         {
           term: '--record',
-          text: 'Runs each `exec:` step once in a real PTY and rewrites the step in-place into `run:` + `output: { raw: ... }`.',
-          result: 'authentic output, deterministic builds',
+          text: 'Runs exec: once in a PTY and writes the output back into YAML.',
+          result: 'authentic, repeatable output',
         },
         {
-          term: 'output.raw',
-          text: 'Passes recorded bytes through untouched — preserving real ANSI codes and literal `{braces}` without markup parsing.',
+          term: 'raw:',
+          text: 'Passes recorded ANSI and literal braces through untouched.',
           result: 'no escaping needed',
         },
         {
-          term: 'Safe by default',
-          text: '`exec:` never runs without an explicit `--allow-exec` flag, and scans output for leaked secrets or home paths.',
-          result: 'safe to run in CI & docs builds',
+          term: 'Opt-in',
+          text: 'Never executes commands without an explicit --allow-exec flag.',
+          result: 'safe for CI & docs builds',
         },
         {
-          term: 'Compiled cast',
-          text: 'After recording, the file builds anywhere with zero external tools or network access.',
+          term: 'Cast',
+          text: 'Builds anywhere without re-running the recorded command.',
           result: `${s.grid} · ${s.events} events · ${s.duration}`,
         },
       ];
@@ -418,34 +417,34 @@ const entries: EntrySpec[] = [
   {
     slug: 'vhs',
     group: 'Real commands & tapes',
-    title: 'A VHS tape, built as is',
+    title: 'VHS tape',
     globKey: '../../examples/vhs.tape',
     file: 'examples/vhs.tape',
     lang: 'bash',
     tags: ['vhs', 'tape', 'migration'],
     description:
-      'Unchanged Charm VHS `.tape` syntax compiled directly by castwright — including `Set Theme`, `Hide`/`Show` setup and `Type`/`Sleep`.',
+      'Unchanged Charm VHS `.tape` syntax compiled directly — including `Set Theme`, `Hide`/`Show` setup and `Type`.',
     notes: (cast) => {
       const s = castStats(cast);
       return [
         {
-          term: '.tape parser',
-          text: 'Reads `Set`, `Type`, `Enter`, `Sleep`, `Hide`/`Show`, `Ctrl+…` and JSON themes straight from existing VHS files.',
-          result: 'drop-in migration from Charm VHS',
+          term: '.tape',
+          text: 'Reads Set, Type, Enter, Sleep, Hide/Show and JSON themes.',
+          result: 'drop-in VHS compatibility',
         },
         {
-          term: 'Hide / Show',
-          text: 'Hidden setup commands (`cd snippets && clear`) execute in the shell without appearing in the final recording.',
+          term: 'Hide/Show',
+          text: 'Runs setup commands silently before the visible recording starts.',
           result: 'clean start frame',
         },
         {
-          term: 'Record to YAML',
-          text: 'Pass `--allow-exec --record` on a `.tape` file to write a deterministic `.terminal.yaml` right beside it.',
-          result: 'converts .tape → .terminal.yaml',
+          term: '--record',
+          text: 'Writes a deterministic .terminal.yaml right beside the tape.',
+          result: 'converts .tape to YAML',
         },
         {
-          term: 'Compiled cast',
-          text: 'Built directly during this site build with `castwright({ allowExec: true })`.',
+          term: 'Cast',
+          text: 'Compiled during this build via the castwright Vite plugin.',
           result: `${s.grid} · ${s.events} events · ${s.duration}`,
         },
       ];
