@@ -148,13 +148,20 @@ const latestRelease = config.changelog
 </Base>
 
 <style>
-  /* Never scale the scene beyond a readable terminal size. */
   .hero-scene {
     display: block;
     width: 100%;
-    max-width: 640px;
     height: auto;
-    margin: 0 auto;
+    /* Fill behind the SVG's own rx="8" corners so the card's light surface never
+       bleeds through around the title bar or bottom edge. */
+    background: linear-gradient(to bottom, #2c2d3e 0 10%, #1e1e2e 10% 100%);
+  }
+  :global(.hero.is-split .output.glow) {
+    border-radius: 16px;
+  }
+  :global(.hero.is-split .output.glow > .glow-inner) {
+    border-radius: 12px;
+    background: #1e1e2e;
   }
   .how {
     max-width: var(--max);
