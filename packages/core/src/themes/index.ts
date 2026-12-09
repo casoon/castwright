@@ -191,5 +191,6 @@ export function resolveTheme(name: string): CastTheme {
   if (!isThemeName(name)) {
     throw new Error(`unknown theme '${name}' — known themes: ${THEME_NAMES.join(', ')}`);
   }
-  return THEMES[name];
+  const theme = THEMES[name];
+  return { ...theme, palette: [...theme.palette] };
 }

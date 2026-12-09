@@ -29,7 +29,7 @@ interface ViteServerLike {
       handler: (
         req: { url?: string | undefined },
         res: { setHeader: (k: string, v: string) => void; end: (body?: string) => void },
-        next: () => void,
+        next: (err?: unknown) => void,
       ) => void,
     ) => void;
   };
@@ -40,13 +40,23 @@ const PLAYER_PACKAGE = '@casoon/castwright-player';
 const VIRTUAL_ID = 'virtual:castwright-dev';
 const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function page(title: string): string {
+  const safeTitle = escapeHtml(title);
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${title} — castwright dev</title>
+    <title>${safeTitle} — castwright dev</title>
     <style>
       body { margin: 0; padding: 40px 20px; background: #14141a; color: #e6e6ef;
              font-family: system-ui, sans-serif; }
@@ -57,7 +67,7 @@ function page(title: string): string {
   </head>
   <body>
     <main>
-      <h1><code>${title}</code> — edit and save to reload</h1>
+      <h1><code>${safeTitle}</code> — edit and save to reload</h1>
       <castwright-demo id="demo" autoplay loop></castwright-demo>
     </main>
     <script type="module" src="/@id/${VIRTUAL_ID}"></script>
@@ -123,11 +133,16 @@ el.prepend(pre);
         },
         configureServer(devServer: ViteServerLike) {
           devServer.middlewares.use(async (req, res, next) => {
-            const url = req.url ?? '/';
-            if (url !== '/' && url !== '/index.html') return next();
-            const html = await devServer.transformIndexHtml(url, page(basename(file)));
-            res.setHeader('Content-Type', 'text/html');
-            res.end(html);
+            try {
+              const url = req.url ?? '/';
+              const pathname = url.split('?')[0] ?? '/';
+              if (pathname !== '/' && pathname !== '/index.html') return next();
+              const html = await devServer.transformIndexHtml(url, page(basename(file)));
+              res.setHeader('Content-Type', 'text/html');
+              res.end(html);
+            } catch (error) {
+              next(error);
+            }
           });
         },
       },

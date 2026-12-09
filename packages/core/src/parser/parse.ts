@@ -657,6 +657,9 @@ function parseExecStep(
     for (const item of envMap.items) {
       const name = keyText(item, ctx);
       const scalar = expectScalar(item.value as Node, ctx, `env '${name}'`, item);
+      if (scalar.value === null || scalar.value === undefined) {
+        ctx.errAtNode(item, `env '${name}' must be a string, number or boolean`);
+      }
       env[name] = String(scalar.value);
     }
   }
@@ -754,7 +757,7 @@ function parseSteps(
       if (step.kind === 'type' && step.jitter > 0) {
         ctx.errAtNode(
           seq,
-          "a 'type'/'run' step uses jitter > 0, which requires a top-level 'seed' — see meta/decisions.md",
+          "a 'type'/'run' step uses jitter > 0, which requires a top-level 'seed' for deterministic builds",
         );
       }
     }

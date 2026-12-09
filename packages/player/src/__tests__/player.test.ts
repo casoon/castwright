@@ -805,3 +805,58 @@ describe('mount — drag scrubbing', () => {
     expect(PLAYER_CSS).toMatch(/\.castwright-progress\s*{[^}]*touch-action:\s*pan-y/);
   });
 });
+
+describe('mount — regressions', () => {
+  it('excludes inline <script data-castwright-cast> JSON from the copy button', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const script = document.createElement('script');
+    script.type = 'application/json';
+    script.setAttribute('data-castwright-cast', '');
+    script.textContent = '{"header":{},"events":[]}';
+    const pre = document.createElement('pre');
+    pre.textContent = '$ ls\ndone';
+    host.append(script, pre);
+
+    mountWith({ copy: true });
+    const btn = host.querySelector<HTMLButtonElement>('[data-action="copy"]');
+    btn?.click();
+    await Promise.resolve();
+
+    expect(writeText).toHaveBeenCalledWith('$ ls\ndone');
+  });
+
+  it('ignores non-finite seek targets like NaN', () => {
+    const handle = mountWith();
+    handle.seek(0.2);
+    const screenBefore = terminal.screen();
+    handle.seek(Number.NaN);
+    expect(terminal.screen()).toBe(screenBefore);
+    expect(host.querySelector('.castwright-time')?.textContent).not.toContain('NaN');
+  });
+
+  it('restarts on play() when poster is at the end of the cast', async () => {
+    const handle = mountWith({ poster: 1.0 });
+    expect(handle.state).toBe('finished');
+    handle.play();
+    expect(handle.state).toBe('playing');
+    await vi.advanceTimersByTimeAsync(150);
+    expect(handle.state).toBe('playing');
+  });
+
+  it('restores original children on destroy() and tolerates double destroy()', () => {
+    const pre = document.createElement('pre');
+    pre.textContent = 'fallback';
+    host.append(pre);
+    const handle = mountWith();
+    expect(host.querySelector('.castwright-chrome')).not.toBeNull();
+
+    handle.destroy();
+    handle.destroy();
+    expect(host.querySelector('.castwright-chrome')).toBeNull();
+    expect(host.firstElementChild).toBe(pre);
+  });
+});

@@ -5,7 +5,7 @@
 // page with six demos does not pay for six terminals up front.
 
 import { deserializeCast } from './cast-io.js';
-import { mount } from './player.js';
+import { isLoopPending, mount } from './player.js';
 import { buildTimeline, findMarker } from './timeline.js';
 import type { Cast, ChromeMode, ControlsMode, PlayerHandle, PlayerOptions } from './types.js';
 
@@ -160,11 +160,11 @@ export class CastwrightDemoElement extends ElementBase {
             this.#handle?.state === 'playing' ||
             // Held on the final frame before a loop restart: pause() cancels the
             // pending restart, which would otherwise run off-screen.
-            (this.#handle?.state === 'finished' && boolAttr(this, 'loop'))
+            isLoopPending(this.#handle)
           ) {
             // A page full of demos animating off-screen is a battery complaint.
             this.#resumeOnVisible = true;
-            this.#handle.pause();
+            this.#handle?.pause();
           }
         }
       },
@@ -325,4 +325,10 @@ export function defineCastwrightDemo(name = ELEMENT_NAME): void {
   if (typeof customElements === 'undefined') return;
   if (customElements.get(name)) return;
   customElements.define(name, CastwrightDemoElement);
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'castwright-demo': CastwrightDemoElement;
+  }
 }

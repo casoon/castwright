@@ -75,6 +75,9 @@ export function repairInlineStyles(root: HTMLElement): () => void {
       for (const node of mutation.addedNodes) scan(node);
       for (const node of mutation.removedNodes) {
         if (node instanceof win.HTMLStyleElement) unmirror(node);
+        else if (node instanceof win.Element) {
+          for (const style of node.querySelectorAll('style')) unmirror(style);
+        }
       }
     }
   });

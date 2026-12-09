@@ -142,6 +142,9 @@ function tokenize(text: string, line: number, ctx: Ctx): Token[] {
   return tokens;
 }
 
+const MAX_DURATION_MS = 3_600_000;
+const MAX_KEY_REPEAT = 10_000;
+
 /** `500ms`, `2s`, `1m`; a bare number is seconds, as in VHS. */
 function duration(token: Token | undefined, line: number, ctx: Ctx, what: string): number {
   const match = token && /^(\d*\.?\d+)(ms|s|m)?$/.exec(token.text);
@@ -150,7 +153,11 @@ function duration(token: Token | undefined, line: number, ctx: Ctx, what: string
   }
   const value = Number(match[1]);
   const unit = match[2] ?? 's';
-  return Math.round(unit === 'ms' ? value : unit === 's' ? value * 1000 : value * 60_000);
+  const ms = Math.round(unit === 'ms' ? value : unit === 's' ? value * 1000 : value * 60_000);
+  if (!Number.isFinite(ms) || ms > MAX_DURATION_MS) {
+    ctx.error(line, token.column, `${what} must be at most ${MAX_DURATION_MS}ms`);
+  }
+  return ms;
 }
 
 function positive(token: Token | undefined, line: number, ctx: Ctx, what: string): number {
@@ -325,7 +332,15 @@ export function parseTape(source: string, file: string, options: TapeOptions = {
       }
 
       if (isKey(name)) {
-        const count = /^\d+$/.test(peek()?.text ?? '') ? Number((next() as Token).text) : 1;
+        const countToken = /^\d+$/.test(peek()?.text ?? '') ? (next() as Token) : undefined;
+        const count = countToken ? Number(countToken.text) : 1;
+        if (!Number.isSafeInteger(count) || count > MAX_KEY_REPEAT) {
+          ctx.error(
+            line,
+            countToken?.column ?? head.column,
+            `key repeat count must be at most ${MAX_KEY_REPEAT}`,
+          );
+        }
         const gap = speed ?? typingSpeed;
         for (let n = 0; n < count; n++) {
           if (n > 0 && gap > 0) emit({ kind: 'wait', ms: gap });
@@ -337,7 +352,10 @@ export function parseTape(source: string, file: string, options: TapeOptions = {
             if (lineStart >= 0) lineText = graphemes(lineText).slice(0, -1).join('');
             emit({ kind: 'key', key: 'backspace', pause: 0 });
           } else {
-            const key = KEYS[name];
+            const lookup = /^Ctrl\+[a-z]$/.test(name)
+              ? `Ctrl+${name.slice(5).toUpperCase()}`
+              : name;
+            const key = Object.hasOwn(KEYS, lookup) ? KEYS[lookup] : undefined;
             if (key === undefined) {
               if (lineStart >= 0) lineRunnable = false;
               if (n === 0) warn(`key '${name}' is not supported and is skipped`, line, head.column);
@@ -471,7 +489,10 @@ export function parseTape(source: string, file: string, options: TapeOptions = {
         size.lineHeight = positive(value, line, ctx, "'Set LineHeight'");
         return;
       case 'Padding':
-        size.padding = Number(value.text) === 0 ? 0 : positive(value, line, ctx, "'Set Padding'");
+        size.padding =
+          value.text.trim() !== '' && Number(value.text) === 0
+            ? 0
+            : positive(value, line, ctx, "'Set Padding'");
         return;
       case 'TypingSpeed':
         typingSpeed = duration(value, line, ctx, "'Set TypingSpeed'");
@@ -523,7 +544,7 @@ function promptOnly(): Step {
 function isKey(name: string): boolean {
   return (
     name === 'Space' ||
-    name in KEYS ||
+    Object.hasOwn(KEYS, name) ||
     UNSUPPORTED_KEYS.has(name) ||
     /^(?:Ctrl|Alt|Shift)\+./.test(name)
   );

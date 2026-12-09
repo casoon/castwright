@@ -113,7 +113,13 @@ function run(
   rows: number,
 ): Promise<Recording> {
   const cwd = resolve(dirname(file), step.cwd ?? '.');
-  if (!existsSync(cwd) || !statSync(cwd).isDirectory()) {
+  let isDir = false;
+  try {
+    isDir = existsSync(cwd) && statSync(cwd).isDirectory();
+  } catch {
+    isDir = false;
+  }
+  if (!isDir) {
     return Promise.reject(stepError(step, file, `step 'exec': cwd is not a directory: ${cwd}`));
   }
 
@@ -130,7 +136,7 @@ function run(
         cols,
         rows,
         cwd,
-        env: { ...process.env, ...step.env, TERM: 'xterm-256color' } as Record<string, string>,
+        env: { ...process.env, TERM: 'xterm-256color', ...step.env } as Record<string, string>,
       });
     } catch (error) {
       fail(
@@ -146,12 +152,22 @@ function run(
     const start = Date.now();
     const chunks: Recording['chunks'] = [];
     let finished = false;
-    term.onData((data) => {
+    const dataSub = term.onData((data) => {
       if (!finished) chunks.push({ time: Date.now() - start, data });
     });
+    let exitSub: { dispose(): void } | undefined;
+    const cleanup = () => {
+      dataSub?.dispose?.();
+      exitSub?.dispose?.();
+    };
     const timer = setTimeout(() => {
       finished = true;
-      term.kill();
+      cleanup();
+      try {
+        term.kill();
+      } catch {
+        // Process may have exited concurrently.
+      }
       fail(
         stepError(
           step,
@@ -160,12 +176,13 @@ function run(
         ),
       );
     }, step.timeout);
-    term.onExit(({ exitCode }) => {
+    exitSub = term.onExit(({ exitCode }) => {
       clearTimeout(timer);
       if (finished) return;
       const durationMs = Date.now() - start;
       setTimeout(() => {
         finished = true;
+        cleanup();
         done({ step, chunks, exitCode, durationMs });
       }, DRAIN_MS);
     });
@@ -222,9 +239,17 @@ export const SENSITIVE: [RegExp, string][] = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'a private key'],
 ];
 
+// Strip CSI, OSC and two-byte ESC sequences before scanning for secrets or
+// home paths so coloured terminal output cannot break `\b` word boundaries.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching ESC is the point
+const ANSI_ESCAPE = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[@-Z\\-_])/g;
+
 function warnings(recording: Recording): string[] {
   const out: string[] = [];
-  const text = recording.chunks.map((chunk) => chunk.data).join('');
+  const text = recording.chunks
+    .map((chunk) => chunk.data)
+    .join('')
+    .replace(ANSI_ESCAPE, '');
   if (recording.exitCode !== 0) {
     out.push(`step 'exec' exited with code ${recording.exitCode} — its output is recorded anyway`);
   }

@@ -32,7 +32,10 @@ export interface Props {
   autoplay?: boolean;
   loop?: boolean;
   loopDelay?: number;
-  poster?: number;
+  speed?: number;
+  speedControl?: boolean;
+  copy?: boolean;
+  poster?: number | string;
   cols?: number;
   rows?: number;
   /** Accessible name. Defaults to the cast's title. */
@@ -57,6 +60,9 @@ const {
   autoplay = false,
   loop = false,
   loopDelay,
+  speed,
+  speedControl = false,
+  copy = false,
   poster,
   cols,
   rows,
@@ -101,6 +107,9 @@ const reservedHeight = reservedPx === undefined ? undefined : `${reservedPx}px`;
   autoplay={autoplay ? '' : undefined}
   loop={loop ? '' : undefined}
   loop-delay={loopDelay}
+  speed={speed}
+  speed-control={speedControl ? '' : undefined}
+  copy={copy ? '' : undefined}
   poster={poster}
   cols={cols}
   rows={rows}

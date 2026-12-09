@@ -6,12 +6,13 @@
  *
  * `JSON.stringify` leaves `<` alone, so a string containing `</script>` or
  * `<!--` would end the data block early and the rest would be parsed as HTML.
- * `<` becomes `<`, which JSON.parse reads back as the same character.
+ * `<` becomes `\u003c`, which JSON.parse reads back as the same character.
  * U+2028/2029 are escaped as well: valid in JSON, line terminators in
  * JavaScript.
  */
 export function jsonForScript(value: unknown): string {
-  return JSON.stringify(value)
+  const serialized = JSON.stringify(value) ?? 'null';
+  return serialized
     .replace(/</g, '\\u003c')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
@@ -47,7 +48,7 @@ export interface ReservedHeightOptions {
  */
 export function reservedHeightPx(options: ReservedHeightOptions): number | undefined {
   const rows = options.rows ?? options.castRows;
-  if (!rows) return undefined;
+  if (!rows || !Number.isFinite(rows) || rows <= 0) return undefined;
   let height = rows * ROW_PX + SCREEN_PADDING_PX;
   if (options.chrome !== 'none') height += TITLE_BAR_PX;
   // controls="hover" overlays the terminal instead of taking a row.

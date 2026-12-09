@@ -7,9 +7,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerHandle } from '../types.js';
 
-const handles: Array<{ state: string }> = [];
+const handles: Array<{ state: string; loopPending?: boolean }> = [];
 
 vi.mock('../player.js', () => ({
+  isLoopPending: vi.fn((handle: { loopPending?: boolean } | undefined) =>
+    Boolean(handle?.loopPending),
+  ),
   mount: vi.fn((host: HTMLElement) => {
     // Mirrors what buildChrome() does to the light DOM: the element's own
     // children become the hidden fallback, and the chrome is appended around a
@@ -149,13 +152,35 @@ describe('<castwright-demo> — lazy init', () => {
 
     observed[0]?.trigger(true);
     await vi.waitFor(() => expect(handles).toHaveLength(1));
-    (handles[0] as { state: string }).state = 'finished';
+    const handle = handles[0] as { state: string; loopPending?: boolean };
+    handle.state = 'finished';
+    handle.loopPending = true;
 
     observed[0]?.trigger(false);
     expect(el.player?.state).toBe('paused');
 
     observed[0]?.trigger(true);
     expect(el.player?.state).toBe('playing');
+  });
+
+  it('does not start animating on scroll-back when finished without a pending loop (e.g. reduced motion)', async () => {
+    const observed = installFakeIntersectionObserver();
+    const el = element();
+    el.setAttribute('loop', '');
+    el.innerHTML = `<script type="application/json" data-castwright-cast>${castJson}</script>`;
+    document.body.appendChild(el);
+
+    observed[0]?.trigger(true);
+    await vi.waitFor(() => expect(handles).toHaveLength(1));
+    const handle = handles[0] as { state: string; loopPending?: boolean };
+    handle.state = 'finished';
+    handle.loopPending = false;
+
+    observed[0]?.trigger(false);
+    expect(el.player?.state).toBe('finished');
+
+    observed[0]?.trigger(true);
+    expect(el.player?.state).toBe('finished');
   });
 
   it('mounts immediately where IntersectionObserver does not exist', async () => {

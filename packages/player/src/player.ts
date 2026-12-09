@@ -37,6 +37,26 @@ function clampSpeed(value: number): number {
   return Number.isFinite(value) ? Math.min(MAX_SPEED, Math.max(MIN_SPEED, value)) : 1;
 }
 
+const loopPendingMap = new WeakMap<PlayerHandle, () => boolean>();
+
+/**
+ * Internal helper for `<castwright-demo>`: true when the player is holding on
+ * the final frame with an active loop timer waiting to restart.
+ */
+export function isLoopPending(handle: PlayerHandle | undefined): boolean {
+  return handle !== undefined && (loopPendingMap.get(handle)?.() ?? false);
+}
+
+function extractFallbackText(root: Node): string {
+  let out = '';
+  for (const node of root.childNodes) {
+    if (node.nodeType === 1 && (node as Element).tagName === 'SCRIPT') continue;
+    if (node.nodeType === 3) out += node.nodeValue ?? '';
+    else out += extractFallbackText(node);
+  }
+  return out;
+}
+
 export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}): PlayerHandle {
   const doc = host.ownerDocument;
   const win = doc.defaultView ?? globalThis.window;
@@ -313,7 +333,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
 
   /** Seek is replay, never a skip: terminal state is cumulative. */
   function seek(seconds: number): void {
-    if (destroyed) return;
+    if (destroyed || !Number.isFinite(seconds)) return;
     const targetMs = Math.max(0, Math.min(durationMs, Math.round(seconds * 1000)));
     const wasPlaying = state === 'playing';
     cancelFrame();
@@ -368,7 +388,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
         status.textContent = '';
       }, COPY_CONFIRM_MS);
     };
-    win.navigator.clipboard.writeText(chrome.fallback.textContent ?? '').then(
+    win.navigator.clipboard.writeText(extractFallbackText(chrome.fallback)).then(
       () => announce('Copied'),
       () => announce('Copy failed'),
     );
@@ -504,14 +524,15 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     showFinalFrame();
   } else if (options.poster !== undefined) {
     seek(options.poster);
-    state = 'idle';
+    state = elapsedMs >= durationMs && cursor.index >= timeline.output.length ? 'finished' : 'idle';
     render();
+    if (options.autoplay) play();
   } else {
     render();
     if (options.autoplay) play();
   }
 
-  return {
+  const handle: PlayerHandle = {
     play,
     pause,
     restart,
@@ -538,6 +559,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
       return durationMs / 1000;
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       cancelFrame();
       clearLoopTimer();
@@ -555,8 +577,11 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
         else host.style.setProperty(name, value);
       }
       terminal.dispose();
+      host.replaceChildren(...chrome.fallback.childNodes);
     },
   };
+  loopPendingMap.set(handle, () => loopTimer !== undefined);
+  return handle;
 }
 
 export { buildTimeline, type Timeline, toXtermTheme };
