@@ -39,6 +39,44 @@ const alternates = [
   { lang: 'en' as const, href: url() },
   { lang: 'de' as const, href: url('de/') },
 ];
+
+const faqItems = [
+  {
+    q: 'Was genau erzeugt ein Build?',
+    a: 'Eine Standard-asciicast-v2-Datei. Daraus entsteht ein interaktiver Web-Player, ein animiertes SVG fürs README oder über agg und ffmpeg ein GIF bzw. MP4 — je nachdem, was du brauchst.',
+  },
+  {
+    q: 'Braucht castwright einen Headless-Browser oder eine Bildschirmaufnahme?',
+    a: 'Nein. Der Compiler läuft in reinem Node.js, und derselbe Input erzeugt immer exakt dieselben Bytes — keine Systemuhr, kein ungeseedeter Zufall. Ein kompilierter Cast lässt sich committen und im Diff prüfen.',
+  },
+  {
+    q: 'Kann eine Szene auch echte Kommando-Ausgaben zeigen?',
+    a: 'Ja. Ein exec:-Schritt führt ein Kommando in einem echten Pseudo-Terminal aus, und --record schreibt die exakten Bytes zurück in die YAML-Datei. Ab dann läuft jeder Build ohne erneute Ausführung.',
+  },
+  {
+    q: 'Funktioniert das nur mit Astro?',
+    a: 'Nein. @casoon/astro-castwright ist nur ein dünner Wrapper um das Vite-Plugin, das ebenso mit SvelteKit, Nuxt, Remix, SolidStart, Qwik, VitePress und reinem Vite funktioniert — und ganz ohne Bundler reicht ein einziges Script-Tag.',
+  },
+  {
+    q: 'Ist der Player barrierefrei?',
+    a: 'Ja. Die Kinder des Elements tragen den echten, selektierbaren Endtext für Screenreader und Besucher ohne JavaScript; prefers-reduced-motion zeigt sofort den Endzustand, es gibt immer eine erreichbare Pause-Taste und das Terminal ist niemals eine Tastaturfalle.',
+  },
+  {
+    q: 'Kann ich eigene Markenfarben oder bestehende VHS-.tape-Dateien nutzen?',
+    a: 'Ja. Neben den sieben integrierten Themes akzeptiert terminal.theme eine eigene Inline-Palette { foreground, background, cursor, palette } mit Hex-Farben — und bestehende VHS-.tape-Dateien inklusive JSON-Themes werden direkt kompiliert.',
+  },
+];
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  inLanguage: 'de',
+  mainEntity: faqItems.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+};
 ---
 
 <Base
@@ -150,30 +188,8 @@ const alternates = [
 
   {latestRelease && <ReleaseHighlights release={latestRelease} />}
 
-  <Faq
-    items={[
-      {
-        q: 'Was genau erzeugt ein Build?',
-        a: 'Eine Standard-asciicast-v2-Datei. Daraus entsteht ein interaktiver Web-Player, ein animiertes SVG fürs README oder über agg und ffmpeg ein GIF bzw. MP4 — je nachdem, was du brauchst.',
-      },
-      {
-        q: 'Braucht castwright einen Headless-Browser oder eine Bildschirmaufnahme?',
-        a: 'Nein. Der Compiler läuft in reinem Node.js, und derselbe Input erzeugt immer exakt dieselben Bytes — keine Systemuhr, kein ungeseedeter Zufall. Ein kompilierter Cast lässt sich committen und im Diff prüfen.',
-      },
-      {
-        q: 'Kann eine Szene auch echte Kommando-Ausgaben zeigen?',
-        a: 'Ja. Ein exec:-Schritt führt ein Kommando in einem echten Pseudo-Terminal aus, und --record schreibt die exakten Bytes zurück in die YAML-Datei. Ab dann läuft jeder Build ohne erneute Ausführung.',
-      },
-      {
-        q: 'Funktioniert das nur mit Astro?',
-        a: 'Nein. @casoon/astro-castwright ist nur ein dünner Wrapper um das Vite-Plugin, das ebenso mit SvelteKit, Nuxt, Remix, SolidStart, Qwik, VitePress und reinem Vite funktioniert — und ganz ohne Bundler reicht ein einziges Script-Tag.',
-      },
-      {
-        q: 'Ist der Player barrierefrei?',
-        a: 'Ja. Die Kinder des Elements tragen den echten, selektierbaren Endtext für Screenreader und Besucher ohne JavaScript; prefers-reduced-motion zeigt sofort den Endzustand, es gibt immer eine erreichbare Pause-Taste und das Terminal ist niemals eine Tastaturfalle.',
-      },
-    ]}
-  />
+  <Faq items={faqItems} />
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 </Base>
 
 <style>

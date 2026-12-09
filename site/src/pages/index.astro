@@ -39,6 +39,43 @@ const alternates = [
   { lang: 'en' as const, href: url() },
   { lang: 'de' as const, href: url('de/') },
 ];
+
+const faqItems = [
+  {
+    q: 'What does a build actually produce?',
+    a: 'One asciicast v2 file. From there it becomes a web player, an animated SVG for a README, or a GIF or MP4 through agg and ffmpeg — whichever the place needs.',
+  },
+  {
+    q: 'Does it need a headless browser or a screen recording?',
+    a: 'No. The compiler runs in plain Node, and the same input always produces the same bytes — no wall clock, no unseeded randomness — so a compiled cast is a text file you can commit and read in a diff.',
+  },
+  {
+    q: 'Can a scene show real command output instead of typed-out text?',
+    a: 'Yes. An exec: step runs the command for real in a pseudo-terminal, and --record writes what it printed back into the file, so every later build replays those exact bytes instead of running anything again.',
+  },
+  {
+    q: 'Does it only work with Astro?',
+    a: 'No. @casoon/astro-castwright is a thin wrapper around a Vite plugin that also covers SvelteKit, Nuxt, Remix, SolidStart, Qwik, VitePress and plain Vite — and with no bundler at all, a single script tag loads the player.',
+  },
+  {
+    q: 'Is the player accessible?',
+    a: "Yes. Its children are the terminal's real, selectable final text, generated at build time; reduced motion shows that final frame immediately, there is always a real pause control, and it is never a keyboard trap.",
+  },
+  {
+    q: 'Can I use my own brand colours or existing VHS .tape files?',
+    a: 'Yes. Besides the seven bundled themes, terminal.theme accepts an inline { foreground, background, cursor, palette } mapping with hex colours, and existing VHS .tape files — including JSON themes — compile directly.',
+  },
+];
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqItems.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+};
 ---
 
 <Base alternates={alternates}>
@@ -104,7 +141,7 @@ const alternates = [
   <Facts
     items={[
       { value: '4', label: 'output formats: cast, SVG, GIF and MP4' },
-      { value: '7', label: 'bundled terminal themes' },
+      { value: '7+', label: 'bundled themes + custom inline palettes' },
       { value: '0', label: 'scripts in the SVG — it plays on GitHub' },
       { value: '0', label: 'headless browsers in your build' },
     ]}
@@ -144,30 +181,8 @@ const alternates = [
 
   {latestRelease && <ReleaseHighlights release={latestRelease} />}
 
-  <Faq
-    items={[
-      {
-        q: 'What does a build actually produce?',
-        a: 'One asciicast v2 file. From there it becomes a web player, an animated SVG for a README, or a GIF or MP4 through agg and ffmpeg — whichever the place needs.',
-      },
-      {
-        q: 'Does it need a headless browser or a screen recording?',
-        a: 'No. The compiler runs in plain Node, and the same input always produces the same bytes — no wall clock, no unseeded randomness — so a compiled cast is a text file you can commit and read in a diff.',
-      },
-      {
-        q: 'Can a scene show real command output instead of typed-out text?',
-        a: 'Yes. An exec: step runs the command for real in a pseudo-terminal, and --record writes what it printed back into the file, so every later build replays those exact bytes instead of running anything again.',
-      },
-      {
-        q: 'Does it only work with Astro?',
-        a: 'No. @casoon/astro-castwright is a thin wrapper around a Vite plugin that also covers SvelteKit, Nuxt, Remix, SolidStart, Qwik, VitePress and plain Vite — and with no bundler at all, a single script tag loads the player.',
-      },
-      {
-        q: 'Is the player accessible?',
-        a: "Yes. Its children are the terminal's real, selectable final text, generated at build time; reduced motion shows that final frame immediately, there is always a real pause control, and it is never a keyboard trap.",
-      },
-    ]}
-  />
+  <Faq items={faqItems} />
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 </Base>
 
 <style>

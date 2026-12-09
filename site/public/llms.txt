@@ -1,0 +1,48 @@
+# castwright
+
+> Declarative terminal demos for the web. Write a short YAML file (or a VHS `.tape`) describing a terminal session; castwright compiles it deterministically to asciicast v2 and renders it as a live xterm.js web terminal, an animated zero-JS SVG, or a GIF/MP4.
+
+## Packages
+
+- `@casoon/castwright` — DSL parser, deterministic asciicast v2 compiler, `castwright` CLI (`build`, `validate`, `dev`), SVG/GIF/MP4 exporters, and Vite plugin (`@casoon/castwright/vite`).
+- `@casoon/castwright-player` — `<castwright-demo>` custom element built on xterm.js (no runtime dependency on `core`, light-DOM accessibility fallback, strict CSP support, seek slider, markers, speed control, copy button, fullscreen toggle).
+- `@casoon/astro-castwright` — Astro integration and `<TerminalDemo />` component with build-time cast inlining and layout-shift height reservation.
+
+## Quick usage
+
+```bash
+pnpm add -D @casoon/castwright @casoon/castwright-player
+castwright build demo.terminal.yaml                # → dist/demo.cast (asciicast v2)
+castwright build demo.terminal.yaml --format svg   # → dist/demo.svg (animated, zero JS)
+castwright build demo.terminal.yaml --format gif   # → dist/demo.gif (via agg)
+castwright validate demos/*.terminal.yaml
+castwright dev demo.terminal.yaml
+```
+
+## Documentation
+
+- [Overview](https://casoon.github.io/castwright/docs/): Architecture and starting points
+- [Installation](https://casoon.github.io/castwright/docs/getting-started/installation/): Astro, Vite frameworks, and no-bundler script tag
+- [Quickstart](https://casoon.github.io/castwright/docs/getting-started/quickstart/): First YAML demo to SVG and web player
+- [DSL Reference](https://casoon.github.io/castwright/docs/reference/dsl/): Every key (`run`, `type`, `key`, `output`, `show`, `exec`, `wait`, `clear`, `prompt`, `marker`), inline markup (`{green}`, `{#rrggbb}`, `{bg-#rrggbb}`, `{bold}`, `{inverse}`, `{strikethrough}`)
+- [CLI Reference](https://casoon.github.io/castwright/docs/reference/cli/): `build`, `validate`, `dev`, SVG/GIF/MP4 options (`--no-chrome`, `--no-loop`, `--loop-delay`, `--start`, `--fps`, `--font-size`)
+- [Player Reference](https://casoon.github.io/castwright/docs/reference/player/): `<castwright-demo>` attributes, `mount()` API, DOM events (`castwright:ready`, `play`, `pause`, `ended`, `seek`, `marker`, `speedchange`, `error`), SSR, and CSP
+- [Theming](https://casoon.github.io/castwright/docs/reference/theming/): 7 bundled themes, custom inline `{ foreground, background, cursor, palette }` themes, and `--castwright-*` CSS custom properties
+- [VHS Tapes](https://casoon.github.io/castwright/docs/reference/tape/): Building and recording `.tape` files including VHS JSON themes
+- [Accessibility](https://casoon.github.io/castwright/docs/guides/accessibility/): WCAG 2.2 AA compliance, light-DOM fallback, `prefers-reduced-motion`, keyboard navigation
+- [Writing Demos](https://casoon.github.io/castwright/docs/guides/writing-demos/): Pacing, prompts, and visual clarity
+- [Recipes](https://casoon.github.io/castwright/docs/guides/recipes/): Common patterns for landing pages, READMEs, and CI
+
+## Interactive & Examples
+
+- [Live Demo (EN)](https://casoon.github.io/castwright/demo/)
+- [Live-Demo (DE)](https://casoon.github.io/castwright/de/demo/)
+- [Startseite (DE)](https://casoon.github.io/castwright/de/)
+- [Examples Showcase](https://casoon.github.io/castwright/showcase/)
+- [Changelog](https://casoon.github.io/castwright/changelog/)
+
+## Links
+
+- GitHub: https://github.com/casoon/castwright
+- npm: https://www.npmjs.com/package/@casoon/castwright
+- License: MIT (CASOON / Jörn Seidel)
