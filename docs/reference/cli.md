@@ -105,11 +105,18 @@ an error. Silent when everything is fine, which makes it usable as a pre-commit 
 
 ```
 $ castwright validate demos/*.terminal.yaml
-demos/broken.terminal.yaml:4:5: step 'clear' must be `true` (or omitted entirely)
+[FAIL] demos/broken.terminal.yaml:4:7
+  step 'clear' must be `true` (or omitted entirely)
 
-    - clear: false
-      ^
+  4 |     - clear: false
+    |       ^
 ```
+
+Parse errors are rendered with [`@casoon/runemark`](https://www.npmjs.com/package/@casoon/runemark)
+(in both `validate` and `build`): source line under a caret, coloured on a terminal and plain text
+in a pipe, trimmed to the terminal width. In GitHub Actions (when `GITHUB_ACTIONS` is `true`),
+`validate` also writes one `::error` or `::warning` workflow command per diagnostic to stdout so
+each one appears directly on the file in pull requests.
 
 `show:` steps are checked too: the file must exist inside the working directory, a `lines:`
 range must fit, and both the language and any explicit `theme:` must be known (the last two

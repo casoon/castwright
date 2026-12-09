@@ -7,6 +7,7 @@ import { CastwrightParseError } from '../parser/errors.js';
 import { USAGE as BUILD_USAGE, parseBuildArgs, runBuild } from './build.js';
 import { USAGE as DEV_USAGE, parseDevArgs } from './dev-args.js';
 import { CliUsageError } from './errors.js';
+import { renderParseError } from './util.js';
 import { parseValidateArgs, runValidate, USAGE as VALIDATE_USAGE } from './validate.js';
 
 const USAGE = `castwright — declarative terminal demos for the web
@@ -91,11 +92,10 @@ function main(argv: string[]): void {
 }
 
 function handleError(error: unknown): never {
-  if (
-    error instanceof CliUsageError ||
-    error instanceof CastwrightParseError ||
-    error instanceof ExternalToolError
-  ) {
+  if (error instanceof CastwrightParseError) {
+    fail(renderParseError(error));
+  }
+  if (error instanceof CliUsageError || error instanceof ExternalToolError) {
     fail(error.message);
   }
   throw error; // an unexpected/internal error — let it surface with a stack trace

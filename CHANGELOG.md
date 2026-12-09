@@ -5,6 +5,17 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-09
+
+### Added
+
+- **CLI:** `castwright validate` writes GitHub Actions annotations (`::error` and `::warning` with file, line and column) to stdout when `GITHUB_ACTIONS` is `true`, and `CastwrightParseError` exposes `.reason` (the message without file/position/excerpt).
+
+### Changed
+
+- **CLI:** `castwright validate` and `castwright build` render parse errors through [`@casoon/runemark`](https://www.npmjs.com/package/@casoon/runemark) — heading `file:line:column`, reason, and source line under a caret, coloured on a TTY, plain text in a pipe, and windowed to the terminal width.
+- **Site:** switched `/showcase/` to the interactive explorer layout on `@casoon/pages-theme@0.26.0` with 7 grouped examples (including `vhs.tape` and 0.8 player features), compiler notes, raw `asciicast v2` output, and reproducible how-to steps on both the explorer and every detail page.
+
 ## [0.8.1] - 2026-12-09
 
 ### Fixed

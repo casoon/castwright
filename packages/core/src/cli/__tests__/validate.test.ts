@@ -115,4 +115,75 @@ describe('runValidate', () => {
     expect(ok).toBe(true);
     expect(stderr.join('')).toContain('warning');
   });
+
+  it('shows the offending source line under a caret, without colour in a pipe', async () => {
+    const file = join(dir, 'bad.terminal.yaml');
+    writeFileSync(
+      file,
+      'version: 1\nterminal: { cols: 80, rows: 24 }\nsteps:\n  - clear: false\n',
+      'utf8',
+    );
+
+    await runValidate([file]);
+
+    const out = stderr.join('');
+    expect(out).toContain(`${file}:4:`);
+    expect(out).toContain('- clear: false');
+    expect(out).toMatch(/\^/);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: asserting that no ANSI escape is written
+    expect(out).not.toMatch(/\u001b/);
+  });
+
+  describe('in GitHub Actions', () => {
+    let stdout: string[];
+    let stdoutSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      vi.stubEnv('GITHUB_ACTIONS', 'true');
+      stdout = [];
+      stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+        stdout.push(String(chunk));
+        return true;
+      });
+    });
+
+    afterEach(() => {
+      stdoutSpy.mockRestore();
+      vi.unstubAllEnvs();
+    });
+
+    it('writes one annotation per error and warning on stdout', async () => {
+      const bad = join(dir, 'bad.terminal.yaml');
+      const warn = join(dir, 'warn.terminal.yaml');
+      writeFileSync(
+        bad,
+        'version: 1\nterminal: { cols: 80, rows: 24 }\nsteps:\n  - clear: false\n',
+        'utf8',
+      );
+      writeFileSync(
+        warn,
+        'version: 1\nterminal: { cols: 5, rows: 24 }\nsteps:\n  - output: "this is way too wide"\n',
+        'utf8',
+      );
+
+      await runValidate([bad, warn]);
+
+      const out = stdout.join('');
+      expect(out).toContain(`::error file=${bad},line=4,col=`);
+      expect(out).toContain(`::warning file=${warn},line=4,col=`);
+    });
+
+    it('writes nothing to stdout when every file is clean', async () => {
+      const good = join(dir, 'good.terminal.yaml');
+      writeFileSync(
+        good,
+        'version: 1\nterminal: { cols: 80, rows: 24 }\nsteps:\n  - wait: 1\n',
+        'utf8',
+      );
+
+      await runValidate([good]);
+
+      expect(stdout).toEqual([]);
+    });
+  });
 });

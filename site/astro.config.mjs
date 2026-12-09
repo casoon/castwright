@@ -39,6 +39,9 @@ export default defineConfig({
         },
       ],
       demo: { label: 'Live demo', de: 'Live-Demo' },
+      showcaseLayout: 'explorer',
+      showcaseLead:
+        'Every example is compiled at build time by castwright itself — inspect the rendered output, compiler notes, raw asciicast v2 events, and the commands to reproduce it.',
       mdxComponents: './src/mdx-components.ts',
       docsGroups: {
         'getting-started': 'Getting started',
