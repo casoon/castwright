@@ -5,6 +5,8 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09
+
 ### Added
 
 - **DSL:** `{bg-#rrggbb}` true-colour background markup, plus `{inverse}` (SGR 7) and `{strikethrough}` (SGR 9) style tags.
