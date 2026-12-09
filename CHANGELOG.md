@@ -5,6 +5,8 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
 ### Breaking
 
 - **Compiler:** `key` steps now emit terminal output sequences instead of raw keyboard input bytes — `backspace` emits `\b \b` (actually erasing the previous character in xterm.js), `ctrl+c` emits `^C\r\n`, `ctrl+d` emits `^D\r\n`, `ctrl+l` clears the screen (`\x1b[2J\x1b[H`), and `escape` emits `""` instead of a bare `\x1b` that corrupted the following character.
