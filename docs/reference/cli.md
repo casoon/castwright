@@ -110,8 +110,9 @@ demos/broken.terminal.yaml:4:5: step 'clear' must be `true` (or omitted entirely
 ```
 
 `show:` steps are checked too: the file must exist inside the working directory, a `lines:`
-range must fit, and the language must be known (the last needs Shiki installed; nothing is
-highlighted). Warnings are printed but do not fail the command.
+range must fit, and both the language and any explicit `theme:` must be known (the last two
+need Shiki installed; nothing is highlighted). Warnings are printed but do not fail the
+command.
 
 Glob patterns are not expanded by the command itself: a pre-commit hook passes an explicit
 file list, and a shell has already expanded `*.terminal.yaml` before the process starts.

@@ -72,7 +72,10 @@ Exactly one primary key per step.
 | `marker` | string | Named chapter marker, written to the cast as an asciicast `m` event. |
 
 `key` accepts `enter`, `tab`, `escape`, `backspace`, `up`, `down`, `left`, `right`,
-`ctrl+c`, `ctrl+d` and `ctrl+l`.
+`ctrl+c`, `ctrl+d` and `ctrl+l`. Because asciicast `o` events carry terminal output rather
+than keyboard input, each key emits its visible terminal effect (`backspace` erases the
+previous character with `\b \b`, `ctrl+c`/`ctrl+d` print `^C`/`^D` and a newline, `ctrl+l`
+clears the screen, and `escape` emits nothing).
 
 <Cast name="keys" title="type, key and wait — with seeded jitter" />
 
@@ -132,9 +135,9 @@ and one that does gets a positioned error naming the fix.
 pnpm add -D shiki
 ```
 
-A missing file, a range past its end or an unknown language is reported with the file,
-line and column of the step. The Vite plugin registers the shown file as a dependency of
-the demo, so editing it recompiles the demo in dev.
+A missing file, a range past its end, an unknown language or an unknown `theme` is reported
+with the file, line and column of the step. The Vite plugin registers the shown file as a
+dependency of the demo, so editing it recompiles and reloads the demo in dev.
 
 The shown file must live inside the project: the working directory for the CLI, Vite's
 `root` for the plugin. A path that resolves outside it (`../`, an absolute path, or a

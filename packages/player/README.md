@@ -37,12 +37,15 @@ time), or the `src` attribute, fetched at runtime.
 
 | Attribute | Meaning |
 |---|---|
-| `src` | URL of an asciicast v2 file |
+| `src` | URL of an asciicast v2 or v3 file |
 | `autoplay`, `loop` | Start on view; repeat |
 | `loop-delay` | Milliseconds held on the final frame before looping (default 2000) |
 | `chrome` | `window` (default) or `none` |
 | `controls` | `visible` (default), `hover` or `none` |
-| `poster` | Seconds to render as the initial frame |
+| `poster` | Seconds to render as the initial frame, or `marker:<label>` |
+| `speed` | Playback rate, `0.25`–`4` (default `1`) |
+| `speed-control` | Adds a speed button to the transport row |
+| `copy` | Adds a button that copies the demo's final text |
 | `cols`, `rows` | Override the cast's geometry |
 | `title-text`, `label` | Window title; accessible name |
 

@@ -16,7 +16,7 @@ pnpm add -D @casoon/castwright
 ## CLI
 
 ```sh
-castwright build demo.terminal.yaml -o dist/demo.cast   # compile to asciicast v2
+castwright build demo.terminal.yaml -o dist             # compile to dist/demo.cast
 castwright validate demos/*.terminal.yaml               # check without writing
 castwright dev demo.terminal.yaml                       # watch + live preview
 ```

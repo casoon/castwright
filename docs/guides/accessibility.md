@@ -60,8 +60,9 @@ demo that runs longer than five seconds.
 Two ways to satisfy it, and the right one depends on the demo:
 
 - **Keep a control.** `controls="visible"` (the default) or `controls="hover"`, which
-  overlays the transport and reveals it on hover or keyboard focus. `hover` looks like no
-  controls at all while still being a real, focusable pause button — the same bargain a
+  overlays the transport and reveals it on hover or keyboard focus (and stays visible on
+  touch-only devices via `@media (hover: none)`). `hover` looks like no controls at all on
+  pointer devices while still being a real, focusable pause button — the same bargain a
   skip link makes.
 - **Keep the motion short and finite.** A demo under five seconds that does not loop is
   outside the criterion entirely, and `controls="none"` is fine.
