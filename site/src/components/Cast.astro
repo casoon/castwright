@@ -22,9 +22,22 @@ interface Props {
   id?: string;
   chrome?: 'window' | 'none';
   controls?: 'visible' | 'hover' | 'none';
+  speedControl?: boolean;
+  copy?: boolean;
 }
 
-const { name, title, lead, theme, source = true, id, chrome, controls } = Astro.props;
+const {
+  name,
+  title,
+  lead,
+  theme,
+  source = true,
+  id,
+  chrome,
+  controls,
+  speedControl = false,
+  copy = false,
+} = Astro.props;
 const demo = siteDemo(name, theme);
 const label = `Terminal demo: ${title}`;
 ---
@@ -44,7 +57,16 @@ const label = `Terminal demo: ${title}`;
       the only place the theme allows a page's own script. The same module on
       one page is fetched and run once, however many demos include it. */}
   <script is:inline type="module" src={url('/castwright-player.js')}></script>
-  <castwright-demo id={id} autoplay loop label={label} chrome={chrome} controls={controls}>
+  <castwright-demo
+    id={id}
+    autoplay
+    loop
+    label={label}
+    chrome={chrome}
+    controls={controls}
+    speed-control={speedControl ? '' : undefined}
+    copy={copy ? '' : undefined}
+  >
     <script
       type="application/json"
       data-castwright-cast

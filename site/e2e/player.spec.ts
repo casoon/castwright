@@ -165,15 +165,14 @@ test.describe('prefers-reduced-motion at runtime', () => {
 });
 
 test.describe('the start page', () => {
-  test("shows castwright's own SVG export, not a screenshot", async ({ page }) => {
+  test('renders the live <castwright-demo> hero player with fallback text', async ({ page }) => {
     await page.goto('./');
-    // The hero is the SVG `castwright build --format svg` wrote during this build.
-    const hero = page.locator('img.hero-scene');
-    await expect(hero).toBeVisible();
-    expect(await hero.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    const svg = await (await page.request.get((await hero.getAttribute('src')) as string)).text();
-    expect(svg).toContain('dist/deploy.svg');
-    expect(svg).not.toContain('<script');
+    const hero = page.locator('castwright-demo.hero-player');
+    await hero.scrollIntoViewIfNeeded();
+    await hero.locator('.castwright-screen').waitFor();
+    await expect(hero.locator('.xterm')).toBeVisible();
+    await expect(hero.locator('.castwright-fallback')).toContainText('dist/demo.svg');
+    await expect(hero.locator('[data-action="playpause"]')).toHaveRole('button');
   });
 });
 

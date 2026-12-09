@@ -1,15 +1,34 @@
 version: 1
 terminal:
-  title: castwright
-  cols: 72
+  title: ~/my-cli
+  cols: 62
   rows: 12
   theme: catppuccin-mocha
+  prompt: "{#a6e3a1}❯{/} "
+  cursor:
+    style: bar
+    blink: true
+
+defaults:
+  speed: 35
+  pause: 350
+
 steps:
+  - marker: install
   - run: pnpm add -D @casoon/castwright
   - output: |
-      {green}✓{/} added 3 packages
+      {green}✓{/} added @casoon/castwright {dim}0.7.0{/}
   - wait: 500
+  - marker: validate
+  - run: castwright validate demo.terminal.yaml
+  - output: |
+      {green}✓{/} valid {dim}(0 errors, 0 warnings){/}
+  - wait: 500
+  - marker: build
+  - run: castwright build demo.terminal.yaml --format svg
+  - output: |
+      {green}✓{/} dist/demo.svg   {dim}14.2 kB · animated, zero JS{/}
   - run: castwright build demo.terminal.yaml
   - output: |
-      {dim}dist/demo.cast{/}
-  - wait: 1500
+      {green}✓{/} dist/demo.cast  {dim}asciicast v2 · deterministic{/}
+  - wait: 2200

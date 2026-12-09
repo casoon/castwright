@@ -1,0 +1,36 @@
+version: 1
+terminal:
+  title: castwright — 0.7 features
+  cols: 62
+  rows: 11
+  theme: catppuccin-mocha
+  prompt: "{#89b4fa}❯{/} "
+  cursor:
+    style: bar
+    blink: true
+
+defaults:
+  speed: 40
+  pause: 350
+
+steps:
+  - marker: typo
+  - type: castwright biuld
+    prompt: true
+  - wait: 250
+  - key: backspace
+    pause: 70
+  - key: backspace
+    pause: 70
+  - key: backspace
+    pause: 70
+  - type: uld demo.terminal.yaml
+  - key: enter
+  - output: |
+      {green}✓{/} dist/demo.cast  {dim}deterministic asciicast v2{/}
+  - wait: 600
+  - marker: export
+  - run: castwright build demo.terminal.yaml --format svg
+  - output: |
+      {green}✓{/} dist/demo.svg   {dim}pure CSS animation, no script{/}
+  - wait: 1800

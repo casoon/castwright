@@ -17,12 +17,17 @@ import {
 import Base from '@casoon/pages-theme/layouts/Base.astro';
 import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
 import { url } from '@casoon/pages-theme/url';
+import { jsonForScript, reservedHeightPx } from '../../../packages/astro/src/inline-json';
 import Diagram from '../components/Diagram.astro';
+import { siteDemo } from '../demos';
 
-// The hero is castwright's own output: src/demos/hero-svg.terminal.yaml, built
-// to an animated SVG by `castwright build --format svg` before every site build
-// (scripts/build-svgs.mjs). No player and no script — the same file a README gets.
-// width/height are the SVG's viewBox.
+const hero = siteDemo('hero');
+const heroReservedPx = reservedHeightPx({
+  castRows: hero.cast.header.height,
+  rows: undefined,
+  chrome: 'window',
+  controls: 'hover',
+});
 
 // Skip "Unreleased": it has no version to show as "New in v…" yet.
 const latestRelease = config.changelog
@@ -50,14 +55,27 @@ const latestRelease = config.changelog
       <Badge>Node 22+</Badge>
       <Badge>asciicast v2</Badge>
     </Badges>
-    <img
-      slot="output"
-      class="hero-scene"
-      src={url('/svg/hero-svg.svg')}
-      width="477.6"
-      height="350"
-      alt="Terminal: cat deploy.terminal.yaml shows a short castwright scene, highlighted, in which npm run deploy prints two green check marks for build and upload. castwright build deploy.terminal.yaml --format svg then writes dist/deploy.svg, and castwright build without a format writes dist/deploy.cast."
-    />
+    <div slot="output" class="hero-stage">
+      <script is:inline type="module" src={url('/castwright-player.js')}></script>
+      <castwright-demo
+        class="hero-player"
+        autoplay
+        loop
+        controls="hover"
+        speed-control
+        copy
+        label="Terminal demo: install, validate and build with castwright"
+        style={heroReservedPx ? `--castwright-reserved-height: ${heroReservedPx}px` : undefined}
+      >
+        <script
+          type="application/json"
+          data-castwright-cast
+          is:inline
+          set:html={jsonForScript(hero.cast)}
+        />
+        <pre>{hero.finalFrame}</pre>
+      </castwright-demo>
+    </div>
   </Hero>
 
   <Features
@@ -148,20 +166,31 @@ const latestRelease = config.changelog
 </Base>
 
 <style>
-  .hero-scene {
-    display: block;
-    width: 100%;
-    height: auto;
-    /* Fill behind the SVG's own rx="8" corners so the card's light surface never
-       bleeds through around the title bar or bottom edge. */
-    background: linear-gradient(to bottom, #2c2d3e 0 10%, #1e1e2e 10% 100%);
-  }
+  /* Let the terminal window stand on its own shadow without the theme's outer
+     animated card border doubling up around the macOS window chrome. */
   :global(.hero.is-split .output.glow) {
-    border-radius: 16px;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  :global(.hero.is-split .output.glow::before) {
+    content: none;
   }
   :global(.hero.is-split .output.glow > .glow-inner) {
-    border-radius: 12px;
-    background: #1e1e2e;
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .hero-stage {
+    width: 100%;
+  }
+  .hero-player {
+    width: 100%;
+    max-width: 100%;
+    --castwright-radius: 12px;
+    --castwright-shadow: 0 24px 60px rgb(15 15 25 / 0.26), 0 4px 16px rgb(15 15 25 / 0.14);
   }
   .how {
     max-width: var(--max);
