@@ -29,10 +29,12 @@
     "./package.json": "./package.json",
     "./standalone": {
       "default": "./dist/standalone/castwright-player.js"
-    }
+    },
+    "./styles.css": "./styles.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "styles.css"
   ],
   "scripts": {
     "generate:css": "node scripts/generate-xterm-css.mjs",

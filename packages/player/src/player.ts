@@ -160,6 +160,12 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => fit());
   resizeObserver?.observe(host);
 
+  // Re-measure once custom monospace web fonts finish loading so the scaled
+  // terminal does not stay stuck on the fallback font's cell width.
+  doc.fonts?.ready?.then(() => {
+    if (!destroyed) fit();
+  });
+
   // What replay writes into: an asciicast `r` event resizes the terminal, and
   // the scale has to follow or the frame keeps the previous size's geometry.
   // Only a real size change touches the terminal: a no-op resize plus refit on

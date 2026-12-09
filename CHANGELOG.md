@@ -5,6 +5,10 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Fixed
+
+- **Player & Astro:** eliminate pre-upgrade FOUC flicker — above-the-fold inline `<castwright-demo>` elements mount synchronously in `connectedCallback`, re-fit once web fonts settle (`document.fonts.ready`), `<TerminalDemo />` ships built-in pre-upgrade dark terminal CSS, and `@casoon/castwright-player/styles.css` exports the same pre-upgrade stylesheet for non-Astro frameworks.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added

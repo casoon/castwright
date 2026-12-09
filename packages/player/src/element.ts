@@ -172,6 +172,23 @@ export class CastwrightDemoElement extends ElementBase {
       { rootMargin: '128px' },
     );
     this.#observer.observe(this);
+
+    // Above-the-fold inline demos (real browser with layout): mount synchronously
+    // instead of waiting for an async IntersectionObserver tick + microtask, so
+    // the hero terminal upgrades without a visible pre-upgrade flash.
+    const rect = this.getBoundingClientRect?.();
+    const win = this.ownerDocument?.defaultView;
+    if (
+      rect &&
+      win &&
+      rect.height > 0 &&
+      rect.top < win.innerHeight + 128 &&
+      rect.bottom > -128 &&
+      this.#hasSyncCast()
+    ) {
+      this.#visible = true;
+      this.#startSync();
+    }
   }
 
   disconnectedCallback(): void {
@@ -209,6 +226,41 @@ export class CastwrightDemoElement extends ElementBase {
     return this.#handle;
   }
 
+  #hasSyncCast(): boolean {
+    if (this.#cast) return true;
+    const inline = this.querySelector('script[type="application/json"][data-castwright-cast]');
+    return Boolean(inline?.textContent);
+  }
+
+  #mountCast(cast: Cast): void {
+    this.#fallback = [...this.childNodes];
+    this.#handle = mount(this, cast, this.#options(cast));
+    this.dispatchEvent(
+      new CustomEvent('castwright:ready', {
+        bubbles: true,
+        detail: { durationSeconds: this.#handle.durationSeconds },
+      }),
+    );
+  }
+
+  #startSync(): void {
+    this.#started = true;
+    let cast: Cast;
+    try {
+      if (this.#cast) {
+        cast = this.#cast;
+      } else {
+        const inline = this.querySelector('script[type="application/json"][data-castwright-cast]');
+        cast = deserializeCast(inline?.textContent ?? '');
+      }
+    } catch (error) {
+      console.error('castwright: failed to load cast', error);
+      this.dispatchEvent(new CustomEvent('castwright:error', { bubbles: true, detail: { error } }));
+      return;
+    }
+    this.#mountCast(cast);
+  }
+
   async #start(): Promise<void> {
     this.#started = true;
     const generation = this.#generation;
@@ -231,14 +283,7 @@ export class CastwrightDemoElement extends ElementBase {
     // owns the element now, and mounting here would give it a second player.
     if (generation !== this.#generation || !this.isConnected) return;
 
-    this.#fallback = [...this.childNodes];
-    this.#handle = mount(this, cast, this.#options(cast));
-    this.dispatchEvent(
-      new CustomEvent('castwright:ready', {
-        bubbles: true,
-        detail: { durationSeconds: this.#handle.durationSeconds },
-      }),
-    );
+    this.#mountCast(cast);
   }
 
   /**
