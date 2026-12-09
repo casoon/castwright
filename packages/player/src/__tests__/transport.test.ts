@@ -159,3 +159,86 @@ describe('mount — copy button', () => {
     expect(host.querySelector('[data-action="copy"]')).toBeNull();
   });
 });
+
+describe('mount — fullscreen, events and marker shortcuts', () => {
+  it('toggles fullscreen and updates aria-label on fullscreenchange', () => {
+    const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    const exitFullscreen = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(host, 'requestFullscreen', {
+      configurable: true,
+      value: requestFullscreen,
+    });
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFullscreen,
+    });
+
+    const handle = mountWith({ fullscreen: true });
+    const btn = host.querySelector<HTMLButtonElement>('[data-action="fullscreen"]');
+    expect(btn?.getAttribute('aria-label')).toBe('Enter fullscreen');
+    btn?.click();
+    expect(requestFullscreen).toHaveBeenCalledOnce();
+
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: host });
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(btn?.getAttribute('aria-label')).toBe('Exit fullscreen');
+
+    btn?.click();
+    expect(exitFullscreen).toHaveBeenCalledOnce();
+
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(btn?.getAttribute('aria-label')).toBe('Enter fullscreen');
+    handle.destroy();
+  });
+
+  it('emits castwright:seek, castwright:speedchange and castwright:marker events', async () => {
+    const markerCast: Cast = {
+      header: { version: 2, width: 80, height: 24, title: 'Demo' },
+      events: [
+        [0, 'o', '$ '],
+        [0.1, 'm', 'start'],
+        [0.5, 'm', 'middle'],
+        [1, 'o', 'done\r\n'],
+      ],
+    };
+    const seen: Array<{ type: string; detail: unknown }> = [];
+    for (const type of ['castwright:seek', 'castwright:speedchange', 'castwright:marker']) {
+      host.addEventListener(type, (e) => seen.push({ type, detail: (e as CustomEvent).detail }));
+    }
+
+    const handle = mount(host, markerCast, {
+      autoplay: true,
+      reducedMotion: false,
+      createTerminal: (init) => {
+        terminal = createFakeTerminal(init);
+        return terminal;
+      },
+    });
+    handle.speed = 2;
+    expect(seen).toContainEqual({ type: 'castwright:speedchange', detail: { speed: 2 } });
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(seen).toContainEqual({
+      type: 'castwright:marker',
+      detail: { label: 'start', time: 0.1 },
+    });
+
+    handle.seek(0.2);
+    expect(seen).toContainEqual({ type: 'castwright:seek', detail: { time: 0.2 } });
+
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true }));
+    expect(seen).toContainEqual({
+      type: 'castwright:marker',
+      detail: { label: 'middle', time: 0.5 },
+    });
+
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
+    expect(seen.at(-1)).toEqual({
+      type: 'castwright:marker',
+      detail: { label: 'start', time: 0.1 },
+    });
+    handle.destroy();
+  });
+});

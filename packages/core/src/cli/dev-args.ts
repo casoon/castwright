@@ -22,26 +22,36 @@ export function parseDevArgs(args: string[]): DevArgs {
   let allowExec = false;
   let allowShowOutsideRoot = false;
 
+  let positionalOnly = false;
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === '--port' || arg === '-p') {
-      const value = args[++i];
-      if (value === undefined) throw new CliUsageError(`${arg} requires a value\n${USAGE}`);
-      const parsed = Number(value);
-      if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 65535) {
-        throw new CliUsageError(`${arg} must be a port number, got '${value}'\n${USAGE}`);
+    const raw = args[i] as string;
+    if (!positionalOnly && raw === '--') {
+      positionalOnly = true;
+      continue;
+    }
+    if (!positionalOnly && raw.startsWith('-')) {
+      const eq = raw.startsWith('--') ? raw.indexOf('=') : -1;
+      const arg = eq === -1 ? raw : raw.slice(0, eq);
+      const inlineValue = eq === -1 ? undefined : raw.slice(eq + 1);
+      if (arg === '--port' || arg === '-p') {
+        const value = inlineValue ?? args[++i];
+        if (value === undefined) throw new CliUsageError(`${arg} requires a value\n${USAGE}`);
+        const parsed = Number(value);
+        if (value.trim() === '' || !Number.isInteger(parsed) || parsed <= 0 || parsed > 65535) {
+          throw new CliUsageError(`${arg} must be a port number, got '${value}'\n${USAGE}`);
+        }
+        port = parsed;
+      } else if (arg === '--allow-exec' && inlineValue === undefined) {
+        allowExec = true;
+      } else if (arg === '--allow-show-outside-root' && inlineValue === undefined) {
+        allowShowOutsideRoot = true;
+      } else {
+        throw new CliUsageError(`unknown option '${raw}'\n${USAGE}`);
       }
-      port = parsed;
-    } else if (arg === '--allow-exec') {
-      allowExec = true;
-    } else if (arg === '--allow-show-outside-root') {
-      allowShowOutsideRoot = true;
-    } else if (arg?.startsWith('-')) {
-      throw new CliUsageError(`unknown option '${arg}'\n${USAGE}`);
     } else if (file === undefined) {
-      file = arg;
+      file = raw;
     } else {
-      throw new CliUsageError(`unexpected extra argument '${arg}'\n${USAGE}`);
+      throw new CliUsageError(`unexpected extra argument '${raw}'\n${USAGE}`);
     }
   }
 

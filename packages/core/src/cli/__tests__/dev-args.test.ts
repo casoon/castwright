@@ -20,9 +20,11 @@ describe('parseDevArgs', () => {
     });
   });
 
-  it('accepts --port and -p', () => {
+  it('accepts --port, --port= and -p, plus -- delimiter', () => {
     expect(parseDevArgs(['demo.terminal.yaml', '--port', '3000']).port).toBe(3000);
+    expect(parseDevArgs(['demo.terminal.yaml', '--port=3000']).port).toBe(3000);
     expect(parseDevArgs(['-p', '3000', 'demo.terminal.yaml']).port).toBe(3000);
+    expect(parseDevArgs(['--', '-weird.terminal.yaml']).file).toBe('-weird.terminal.yaml');
   });
 
   it('rejects a missing file', () => {

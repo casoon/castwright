@@ -8,7 +8,7 @@
 // nothing from vite is imported at runtime and installing castwright in a
 // project without Vite costs nothing.
 
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { compile } from '../compiler/compile.js';
 import { finalFrameText } from '../compiler/final-frame.js';
@@ -98,6 +98,22 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
   // so editing a shown snippet invalidates and reloads the demo in Vite dev.
   const showDeps = new Map<string, Set<string>>();
   const depsByModule = new Map<string, Set<string>>();
+  // Cache compiled modules by file + source + show-dep timestamps so SSR and
+  // client transforms of the same file do not run `exec:` or xterm twice.
+  const cache = new Map<string, { source: string; depsSig: string; code: string }>();
+
+  async function depsSignature(deps: Iterable<string>): Promise<string> {
+    const parts: string[] = [];
+    for (const dep of deps) {
+      try {
+        const info = await stat(dep);
+        parts.push(`${dep}:${info.mtimeMs}:${info.size}`);
+      } catch {
+        parts.push(`${dep}:missing`);
+      }
+    }
+    return parts.join('|');
+  }
 
   return {
     name: 'castwright',
@@ -110,10 +126,13 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
     },
 
     handleHotUpdate({ file, server }) {
-      const dependents = showDeps.get(resolve(file));
+      const resolved = resolve(file);
+      cache.delete(resolved);
+      const dependents = showDeps.get(resolved);
       if (!dependents || dependents.size === 0) return;
       const affected: unknown[] = [];
       for (const id of dependents) {
+        cache.delete(id);
         const mods = server.moduleGraph.getModulesByFile(id);
         if (!mods) continue;
         for (const mod of mods) {
@@ -131,6 +150,16 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
       // `code` is what Vite read; fall back to reading ourselves if a previous
       // plugin handed us something else (e.g. an asset URL stub).
       const source = code.trimStart().startsWith('export ') ? await readFile(file, 'utf8') : code;
+
+      const cached = cache.get(file);
+      if (cached && cached.source === source) {
+        const deps = depsByModule.get(file) ?? [];
+        const sig = await depsSignature(deps);
+        if (sig === cached.depsSig) {
+          for (const dep of deps) this.addWatchFile(dep);
+          return { code: cached.code, map: null };
+        }
+      }
 
       let cast: import('../types.js').Cast;
       try {
@@ -185,12 +214,15 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
       }
 
       const finalFrame = emitFinalFrame ? await finalFrameText(cast) : '';
-
-      return {
-        code: `export const cast = ${JSON.stringify(cast)};
+      const outputCode = `export const cast = ${JSON.stringify(cast)};
 export const finalFrame = ${JSON.stringify(finalFrame)};
 export default { cast, finalFrame };
-`,
+`;
+      const deps = depsByModule.get(file) ?? [];
+      cache.set(file, { source, depsSig: await depsSignature(deps), code: outputCode });
+
+      return {
+        code: outputCode,
         map: null,
       };
     },

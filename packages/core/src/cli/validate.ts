@@ -23,14 +23,22 @@ export interface ValidateArgs {
 
 export function parseValidateArgs(args: string[]): ValidateArgs {
   let allowShowOutsideRoot = false;
-  const files = args.filter((a) => {
-    if (a === '--allow-show-outside-root') {
-      allowShowOutsideRoot = true;
-      return false;
+  let positionalOnly = false;
+  const files: string[] = [];
+  for (const a of args) {
+    if (!positionalOnly && a === '--') {
+      positionalOnly = true;
+      continue;
     }
-    if (a.startsWith('-')) throw new CliUsageError(`unknown option '${a}'\n${USAGE}`);
-    return true;
-  });
+    if (!positionalOnly && a === '--allow-show-outside-root') {
+      allowShowOutsideRoot = true;
+      continue;
+    }
+    if (!positionalOnly && a.startsWith('-')) {
+      throw new CliUsageError(`unknown option '${a}'\n${USAGE}`);
+    }
+    files.push(a);
+  }
   if (files.length === 0) {
     throw new CliUsageError(`missing <file>...\n${USAGE}`);
   }

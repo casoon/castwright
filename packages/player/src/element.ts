@@ -80,6 +80,7 @@ const OBSERVED = [
   'speed',
   'speed-control',
   'copy',
+  'fullscreen',
 ];
 
 export class CastwrightDemoElement extends ElementBase {
@@ -271,6 +272,7 @@ export class CastwrightDemoElement extends ElementBase {
       loop: boolAttr(this, 'loop'),
       speedControl: boolAttr(this, 'speed-control'),
       copy: boolAttr(this, 'copy'),
+      fullscreen: boolAttr(this, 'fullscreen'),
     };
     const chrome = this.getAttribute('chrome');
     const controls = this.getAttribute('controls');

@@ -46,43 +46,55 @@ export function parseBuildArgs(args: string[]): BuildOptions {
   let record = false;
   let allowShowOutsideRoot = false;
 
+  let positionalOnly = false;
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === '-o' || arg === '--out') {
-      const value = args[++i];
-      if (value === undefined) throw new CliUsageError(`${arg} requires a value\n${USAGE}`);
-      outDir = value;
-    } else if (arg === '--format') {
-      const value = args[++i];
-      if (value === undefined) throw new CliUsageError(`--format requires a value\n${USAGE}`);
-      format = value;
-    } else if (arg === '--no-chrome') {
-      noChrome = true;
-    } else if (arg === '--loop-delay') {
-      const value = args[++i];
-      const ms = Number(value);
-      if (value === undefined || value.trim() === '' || !Number.isInteger(ms) || ms < 0) {
-        throw new CliUsageError(`--loop-delay requires a whole number of milliseconds\n${USAGE}`);
+    const raw = args[i] as string;
+    if (!positionalOnly && raw === '--') {
+      positionalOnly = true;
+      continue;
+    }
+    if (!positionalOnly && raw.startsWith('-')) {
+      const eq = raw.startsWith('--') ? raw.indexOf('=') : -1;
+      const arg = eq === -1 ? raw : raw.slice(0, eq);
+      const inlineValue = eq === -1 ? undefined : raw.slice(eq + 1);
+      const takeValue = (label: string): string => {
+        const value = inlineValue ?? args[++i];
+        if (value === undefined) throw new CliUsageError(`${label} requires a value\n${USAGE}`);
+        return value;
+      };
+
+      if (arg === '-o' || arg === '--out') {
+        outDir = takeValue(arg);
+      } else if (arg === '--format') {
+        format = takeValue('--format');
+      } else if (arg === '--no-chrome' && inlineValue === undefined) {
+        noChrome = true;
+      } else if (arg === '--loop-delay') {
+        const value = inlineValue ?? args[++i];
+        const ms = Number(value);
+        if (value === undefined || value.trim() === '' || !Number.isInteger(ms) || ms < 0) {
+          throw new CliUsageError(`--loop-delay requires a whole number of milliseconds\n${USAGE}`);
+        }
+        loopDelay = ms;
+      } else if (arg === '--start') {
+        const value = inlineValue ?? args[++i];
+        if (value !== 'final' && value !== 'beginning') {
+          throw new CliUsageError(`--start requires 'final' or 'beginning'\n${USAGE}`);
+        }
+        start = value;
+      } else if (arg === '--allow-exec' && inlineValue === undefined) {
+        allowExec = true;
+      } else if (arg === '--record' && inlineValue === undefined) {
+        record = true;
+      } else if (arg === '--allow-show-outside-root' && inlineValue === undefined) {
+        allowShowOutsideRoot = true;
+      } else {
+        throw new CliUsageError(`unknown option '${raw}'\n${USAGE}`);
       }
-      loopDelay = ms;
-    } else if (arg === '--start') {
-      const value = args[++i];
-      if (value !== 'final' && value !== 'beginning') {
-        throw new CliUsageError(`--start requires 'final' or 'beginning'\n${USAGE}`);
-      }
-      start = value;
-    } else if (arg === '--allow-exec') {
-      allowExec = true;
-    } else if (arg === '--record') {
-      record = true;
-    } else if (arg === '--allow-show-outside-root') {
-      allowShowOutsideRoot = true;
-    } else if (arg?.startsWith('-')) {
-      throw new CliUsageError(`unknown option '${arg}'\n${USAGE}`);
     } else if (file === undefined) {
-      file = arg;
+      file = raw;
     } else {
-      throw new CliUsageError(`unexpected extra argument '${arg}'\n${USAGE}`);
+      throw new CliUsageError(`unexpected extra argument '${raw}'\n${USAGE}`);
     }
   }
 

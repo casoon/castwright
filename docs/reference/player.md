@@ -25,6 +25,7 @@ server-rendered template, and in every JavaScript framework. Importing
 | `speed` | number, 0.25–4 | Playback rate. Default 1. |
 | `speed-control` | boolean | Adds a speed button to the transport row. |
 | `copy` | boolean | Adds a copy button to the transport row. |
+| `fullscreen` | boolean | Adds a fullscreen toggle button to the transport row. |
 
 Changing any of these attributes, or setting `cast`, on a mounted element rebuilds the
 player with the new values (the demo restarts). Before the first mount they are simply
@@ -64,8 +65,8 @@ state on release; horizontal drags on the bar do not scroll the page (`touch-act
 vertical ones still do. Markers (`m` events in the cast) show as decorative ticks on the bar,
 and the slider's value text names the latest marker passed ("0:03 of 0:12, marker: build").
 While focus
-is inside the demo, Left/Right seek 5 seconds, Home/End jump to the start/end, `k` toggles
-play/pause, and Space toggles on the slider. See [Accessibility](../../guides/accessibility/).
+is inside the demo, Left/Right seek 5 seconds, Home/End jump to the start/end, `[` / `]` jump to the previous/next marker, `k` toggles
+play/pause, and on the slider Up/Down seek 5 seconds, PageUp/PageDown seek 15 seconds, and Space toggles play/pause. See [Accessibility](../../guides/accessibility/).
 
 The element dispatches bubbling `CustomEvent`s, so integrations need not poll `.player`:
 
@@ -75,6 +76,9 @@ The element dispatches bubbling `CustomEvent`s, so integrations need not poll `.
 | `castwright:play` | Playback starts or resumes (also on each loop). | `{ time }` |
 | `castwright:pause` | Playback is paused — by the user, off-screen, or a hidden tab. | `{ time }` |
 | `castwright:ended` | The final frame was reached. | `{ time }` |
+| `castwright:seek` | Playback position changed via seek, drag, or keyboard. | `{ time }` |
+| `castwright:marker` | Playback crossed a marker, or jumped to one. | `{ label, time }` |
+| `castwright:speedchange` | Playback rate changed. | `{ speed }` |
 | `castwright:error` | The cast could not be loaded. | `{ error }` |
 
 `play`, `pause` and `ended` are also dispatched by `mount()` on its host. A hidden browser

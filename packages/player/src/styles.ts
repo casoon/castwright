@@ -110,6 +110,9 @@ export const PLAYER_CSS = `
 }
 
 .castwright-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   appearance: none;
   border: 0;
   border-radius: 4px;
@@ -242,6 +245,22 @@ castwright-demo[data-controls="hover"]:focus-within .castwright-transport {
   castwright-demo[data-controls="hover"] .castwright-transport {
     transition: none;
   }
+}
+
+castwright-demo:fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  background: var(--castwright-screen-bg, var(--castwright-cast-bg, var(--castwright-chrome-bg)));
+}
+castwright-demo:fullscreen .castwright-screen {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 `;
 

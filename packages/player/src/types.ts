@@ -60,6 +60,8 @@ export interface PlayerOptions {
   speedControl?: boolean;
   /** Show a button that copies the final text to the clipboard. Off by default. */
   copy?: boolean;
+  /** Show a button that toggles fullscreen via the Fullscreen API. Off by default. */
+  fullscreen?: boolean;
   loop?: boolean;
   /** Hold on the final frame before looping. A loop without it reads as a glitch. */
   loopDelayMs?: number;

@@ -35,6 +35,7 @@ export interface Props {
   speed?: number;
   speedControl?: boolean;
   copy?: boolean;
+  fullscreen?: boolean;
   poster?: number | string;
   cols?: number;
   rows?: number;
@@ -52,6 +53,7 @@ export interface Props {
    */
   controls?: 'visible' | 'hover' | 'none';
   class?: string;
+  [attr: string]: unknown;
 }
 
 const {
@@ -63,6 +65,7 @@ const {
   speed,
   speedControl = false,
   copy = false,
+  fullscreen = false,
   poster,
   cols,
   rows,
@@ -71,6 +74,7 @@ const {
   chrome,
   controls,
   class: className,
+  ...rest
 } = Astro.props;
 
 if (!demo && !src) {
@@ -102,6 +106,7 @@ const reservedHeight = reservedPx === undefined ? undefined : `${reservedPx}px`;
 ---
 
 <castwright-demo
+  {...rest}
   class={className}
   src={src}
   autoplay={autoplay ? '' : undefined}
@@ -110,6 +115,7 @@ const reservedHeight = reservedPx === undefined ? undefined : `${reservedPx}px`;
   speed={speed}
   speed-control={speedControl ? '' : undefined}
   copy={copy ? '' : undefined}
+  fullscreen={fullscreen ? '' : undefined}
   poster={poster}
   cols={cols}
   rows={rows}

@@ -165,9 +165,15 @@ describe('resolveShowSteps', () => {
     expect(warnings).toEqual([expect.stringMatching(/^4: step 'show': env\.ts .*a GitHub token/)]);
   });
 
-  it('asks for lang when the file has no extension', async () => {
-    writeFileSync(join(dir, 'Makefile'), 'all:\n');
-    await expect(resolve('  - show: Makefile\n')).rejects.toThrow(/set 'lang'/);
+  it('detects common extensionless filenames like Makefile', async () => {
+    writeFileSync(join(dir, 'Makefile'), 'all:\n\techo hi\n');
+    const result = await resolve('  - show: Makefile\n');
+    expect(result.script.steps[0]?.kind).toBe('output');
+  });
+
+  it('asks for lang when the file has no recognised name or extension', async () => {
+    writeFileSync(join(dir, 'NOTES'), 'hello\n');
+    await expect(resolve('  - show: NOTES\n')).rejects.toThrow(/set 'lang'/);
   });
 });
 

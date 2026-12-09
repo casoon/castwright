@@ -146,7 +146,20 @@ async function readShown(
     lines = lines.slice(from - 1, to);
   }
 
-  const lang = step.lang ?? extname(path).slice(1).toLowerCase();
+  const FILENAME_LANGS: Record<string, string> = {
+    dockerfile: 'dockerfile',
+    makefile: 'makefile',
+    gnumakefile: 'makefile',
+    justfile: 'just',
+    '.bashrc': 'shellscript',
+    '.bash_profile': 'shellscript',
+    '.zshrc': 'shellscript',
+    '.zprofile': 'shellscript',
+    '.profile': 'shellscript',
+    '.env': 'dotenv',
+  };
+  const baseLower = basename(path).toLowerCase();
+  const lang = step.lang ?? FILENAME_LANGS[baseLower] ?? extname(path).slice(1).toLowerCase();
   if (lang === '') {
     throw stepError(
       step,

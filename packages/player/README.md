@@ -46,6 +46,7 @@ time), or the `src` attribute, fetched at runtime.
 | `speed` | Playback rate, `0.25`–`4` (default `1`) |
 | `speed-control` | Adds a speed button to the transport row |
 | `copy` | Adds a button that copies the demo's final text |
+| `fullscreen` | Adds a fullscreen toggle button to the transport row |
 | `cols`, `rows` | Override the cast's geometry |
 | `title-text`, `label` | Window title; accessible name |
 

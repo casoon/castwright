@@ -5,6 +5,19 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Added
+
+- **Player:** optional `fullscreen` attribute and option adds a fullscreen toggle button to the transport row (`Enter fullscreen` / `Exit fullscreen`), omitted where the Fullscreen API is unavailable.
+- **Player:** `castwright:marker`, `castwright:seek` and `castwright:speedchange` DOM events, `[` / `]` keyboard shortcuts to jump between markers, and `ArrowUp` / `ArrowDown` / `PageUp` / `PageDown` keyboard support on the seek slider.
+- **Astro:** `<TerminalDemo />` supports `fullscreen` and forwards extra HTML attributes (`id`, `data-*`, etc.) to `<castwright-demo>`.
+- **CLI:** `--flag=value` syntax (`--format=svg`, `--out=dist`, `--port=3000`, `--loop-delay=1000`, `--start=beginning`) and `--` end-of-options delimiter across `build`, `validate` and `dev`.
+- **show:** automatic language detection for common extensionless files and dotfiles (`Dockerfile`, `Makefile`, `Justfile`, `.bashrc`, `.zshrc`, `.profile`, `.env`).
+
+### Changed
+
+- **Player:** transport buttons now use crisp inline `<svg>` icons instead of Unicode symbols that rendered as emoji on mobile browsers; `aria-valuetext` also updates when switching markers within the same second.
+- **Vite:** compiled demo modules are cached by file, source content and `show:` dependency timestamps so SSR + client builds do not re-run `exec:` or headless xterm twice.
+
 ## [0.7.0] - 2026-12-09
 
 ### Breaking

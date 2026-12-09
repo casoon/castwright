@@ -5,7 +5,7 @@
 // off-screen pausing live in the element, not here: mount() is eager, so it
 // stays a plain function you can reason about.
 
-import { buildChrome, formatClock } from './chrome.js';
+import { buildChrome, formatClock, setIcon } from './chrome.js';
 import { fitToWidth } from './fit.js';
 import { injectStyles } from './styles.js';
 import { toXtermTheme } from './theme.js';
@@ -106,6 +106,11 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     );
   }
 
+  const canFullscreen =
+    options.fullscreen === true &&
+    typeof host.requestFullscreen === 'function' &&
+    doc.fullscreenEnabled !== false;
+
   const chrome = buildChrome(host, {
     title,
     chrome: options.chrome ?? 'window',
@@ -114,6 +119,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     // Without a Clipboard API (insecure context, old browser) the button would
     // do nothing, so it is not offered.
     copy: options.copy === true && typeof win.navigator?.clipboard?.writeText === 'function',
+    fullscreen: canFullscreen,
   });
 
   // So the window body matches the terminal rather than the page behind it —
@@ -186,6 +192,9 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
   let startedAt = 0;
   let destroyed = false;
   let announcedSecond = -1;
+  let announcedMarker: string | undefined;
+  let lastMarkerIndex = -1;
+  let lastPlayingIcon: boolean | undefined;
   let speed = clampSpeed(options.speed ?? 1);
 
   chrome.progress.setAttribute('aria-valuemax', String(Math.floor(durationMs / 1000)));
@@ -216,13 +225,34 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
   }
 
   /** DOM events on the host, so integrations need not poll `.player`. */
-  function emit(name: string): void {
+  function emit(name: string, detail: Record<string, unknown> = { time: elapsedMs / 1000 }): void {
     host.dispatchEvent(
       new win.CustomEvent(`castwright:${name}`, {
         bubbles: true,
-        detail: { time: elapsedMs / 1000 },
+        detail,
       }),
     );
+  }
+
+  /** Emits `castwright:marker` for every marker crossed up to `elapsedMs`. */
+  function emitCrossedMarkers(): void {
+    const nowSeconds = elapsedMs / 1000;
+    while (lastMarkerIndex + 1 < markers.length) {
+      const next = markers[lastMarkerIndex + 1];
+      if (!next || next.time > nowSeconds) break;
+      lastMarkerIndex++;
+      emit('marker', { label: next.label, time: next.time });
+    }
+  }
+
+  /** Syncs the marker cursor on seek/restart without re-emitting past markers. */
+  function syncMarkerIndex(seconds: number): void {
+    let idx = -1;
+    for (let i = 0; i < markers.length; i++) {
+      const m = markers[i];
+      if (m && m.time <= seconds) idx = i;
+    }
+    lastMarkerIndex = idx;
   }
 
   function render(): void {
@@ -230,13 +260,14 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     const ratio = durationMs === 0 ? 1 : Math.min(1, elapsedMs / durationMs);
     chrome.progressBar.style.width = `${(ratio * 100).toFixed(2)}%`;
     chrome.time.textContent = `${formatClock(elapsedMs / 1000)} / ${formatClock(durationMs / 1000)}`;
-    // Whole seconds only: a slider changing 60 times a second would flood
-    // assistive technology.
+    // Whole seconds (or a marker change within the same second) only: updating
+    // 60 times a second would flood assistive technology.
     const second = Math.floor(elapsedMs / 1000);
-    if (second !== announcedSecond) {
+    const marker = markerAt(elapsedMs / 1000);
+    if (second !== announcedSecond || marker?.label !== announcedMarker) {
       announcedSecond = second;
+      announcedMarker = marker?.label;
       chrome.progress.setAttribute('aria-valuenow', String(second));
-      const marker = markerAt(elapsedMs / 1000);
       chrome.progress.setAttribute(
         'aria-valuetext',
         `${formatClock(elapsedMs / 1000)} of ${formatClock(durationMs / 1000)}` +
@@ -244,7 +275,10 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
       );
     }
     const playing = state === 'playing';
-    chrome.playPause.textContent = playing ? '⏸' : '▶';
+    if (playing !== lastPlayingIcon) {
+      lastPlayingIcon = playing;
+      setIcon(chrome.playPause, playing ? 'pause' : 'play');
+    }
     chrome.playPause.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     if (chrome.speed) {
       chrome.speed.textContent = `${speed}×`;
@@ -286,9 +320,11 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     elapsedMs = (performance.now() - startedAt) * speed;
 
     cursor = replay(timeline, cursor, elapsedMs, sink);
+    emitCrossedMarkers();
 
     if (cursor.index >= timeline.output.length && elapsedMs >= durationMs) {
       elapsedMs = durationMs;
+      emitCrossedMarkers();
       finish();
       return;
     }
@@ -327,12 +363,13 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     resetTerminal();
     elapsedMs = 0;
     cursor = { index: 0, resizeIndex: 0 };
+    lastMarkerIndex = -1;
     state = 'idle';
     render();
   }
 
   /** Seek is replay, never a skip: terminal state is cumulative. */
-  function seek(seconds: number): void {
+  function seekInternal(seconds: number, emitEvent: boolean): void {
     if (destroyed || !Number.isFinite(seconds)) return;
     const targetMs = Math.max(0, Math.min(durationMs, Math.round(seconds * 1000)));
     const wasPlaying = state === 'playing';
@@ -341,9 +378,15 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     resetTerminal();
     cursor = replay(timeline, { index: 0, resizeIndex: 0 }, targetMs, sink);
     elapsedMs = targetMs;
+    syncMarkerIndex(elapsedMs / 1000);
     state = wasPlaying ? 'paused' : state === 'finished' ? 'paused' : state;
     render();
+    if (emitEvent) emit('seek');
     if (wasPlaying) play();
+  }
+
+  function seek(seconds: number): void {
+    seekInternal(seconds, true);
   }
 
   function showFinalFrame(): void {
@@ -366,10 +409,13 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
   });
 
   function setSpeed(value: number): void {
-    speed = clampSpeed(value);
+    const next = clampSpeed(value);
+    const changed = next !== speed;
+    speed = next;
     // Re-anchor so the current cast position survives the rate change.
     if (state === 'playing') startedAt = performance.now() - elapsedMs / speed;
     render();
+    if (changed) emit('speedchange', { speed });
   }
 
   chrome.speed?.addEventListener('click', () => {
@@ -394,7 +440,24 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     );
   });
 
+  const updateFullscreenButton = () => {
+    if (!chrome.fullscreen || destroyed) return;
+    const active = doc.fullscreenElement === host;
+    setIcon(chrome.fullscreen, active ? 'fullscreen-exit' : 'fullscreen-enter');
+    chrome.fullscreen.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+    fit();
+  };
+  chrome.fullscreen?.addEventListener('click', () => {
+    if (doc.fullscreenElement === host) {
+      void doc.exitFullscreen?.();
+    } else {
+      void host.requestFullscreen?.();
+    }
+  });
+  if (chrome.fullscreen) doc.addEventListener('fullscreenchange', updateFullscreenButton);
+
   const SEEK_STEP_SECONDS = 5;
+  const SEEK_PAGE_SECONDS = 15;
   const DRAG_SEEK_INTERVAL_MS = 40;
 
   function seekToClientX(clientX: number): void {
@@ -475,6 +538,36 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
       case 'ArrowRight':
         seek(nowSeconds + SEEK_STEP_SECONDS);
         break;
+      case 'ArrowDown':
+        if (!onSlider) return;
+        seek(nowSeconds - SEEK_STEP_SECONDS);
+        break;
+      case 'ArrowUp':
+        if (!onSlider) return;
+        seek(nowSeconds + SEEK_STEP_SECONDS);
+        break;
+      case 'PageDown':
+        if (!onSlider) return;
+        seek(nowSeconds - SEEK_PAGE_SECONDS);
+        break;
+      case 'PageUp':
+        if (!onSlider) return;
+        seek(nowSeconds + SEEK_PAGE_SECONDS);
+        break;
+      case '[': {
+        const prev = [...markers].reverse().find((m) => m.time < nowSeconds - 0.05);
+        if (!prev) return;
+        seek(prev.time);
+        emit('marker', { label: prev.label, time: prev.time });
+        break;
+      }
+      case ']': {
+        const next = markers.find((m) => m.time > nowSeconds + 0.05);
+        if (!next) return;
+        seek(next.time);
+        emit('marker', { label: next.label, time: next.time });
+        break;
+      }
       case 'Home':
         seek(0);
         break;
@@ -523,7 +616,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     // who does want to watch it play — see meta/constraints.md.
     showFinalFrame();
   } else if (options.poster !== undefined) {
-    seek(options.poster);
+    seekInternal(options.poster, false);
     state = elapsedMs >= durationMs && cursor.index >= timeline.output.length ? 'finished' : 'idle';
     render();
     if (options.autoplay) play();
@@ -544,6 +637,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
       const marker = markers.find((m) => m.label === label);
       if (!marker) return false;
       seek(marker.time);
+      emit('marker', { label: marker.label, time: marker.time });
       return true;
     },
     get speed() {
@@ -567,6 +661,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
       resizeObserver?.disconnect();
       motionQuery?.removeEventListener?.('change', onMotionChange);
       doc.removeEventListener('visibilitychange', onVisibilityChange);
+      if (chrome.fullscreen) doc.removeEventListener('fullscreenchange', updateFullscreenButton);
       host.removeEventListener('keydown', onKeydown);
       for (const [name, value] of savedAttrs) {
         if (value === null) host.removeAttribute(name);
