@@ -38,7 +38,7 @@ export default defineConfig({
           href: 'https://www.npmjs.com/package/@casoon/astro-castwright',
         },
       ],
-      demo: 'Live demo',
+      demo: { label: 'Live demo', de: 'Live-Demo' },
       mdxComponents: './src/mdx-components.ts',
       docsGroups: {
         'getting-started': 'Getting started',

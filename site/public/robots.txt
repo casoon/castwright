@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://casoon.github.io/castwright/sitemap.xml

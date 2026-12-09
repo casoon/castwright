@@ -66,20 +66,11 @@ const faqItems = [
     a: 'Yes. Besides the seven bundled themes, terminal.theme accepts an inline { foreground, background, cursor, palette } mapping with hex colours, and existing VHS .tape files — including JSON themes — compile directly.',
   },
 ];
-
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: faqItems.map((item) => ({
-    '@type': 'Question',
-    name: item.q,
-    acceptedAnswer: { '@type': 'Answer', text: item.a },
-  })),
-};
 ---
 
 <Base alternates={alternates}>
   <Hero
+    frame="glow-edge"
     title="Terminal demos you write, not record."
     lead="Describe a terminal session in a short YAML file. castwright turns it into the demo for your README, docs or landing page — an animated SVG, a live terminal or a GIF. No screen recording, no retakes."
   >
@@ -182,27 +173,9 @@ const faqSchema = {
   {latestRelease && <ReleaseHighlights release={latestRelease} />}
 
   <Faq items={faqItems} />
-  <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 </Base>
 
 <style>
-  /* Let the terminal window stand on its own shadow without the theme's outer
-     animated card border doubling up around the macOS window chrome. */
-  :global(.hero.is-split .output.glow) {
-    background: transparent;
-    border-radius: 0;
-    box-shadow: none;
-    overflow: visible;
-  }
-  :global(.hero.is-split .output.glow::before) {
-    content: none;
-  }
-  :global(.hero.is-split .output.glow > .glow-inner) {
-    margin: 0;
-    border-radius: 0;
-    background: transparent;
-    overflow: visible;
-  }
   .hero-stage {
     width: 100%;
   }
@@ -210,7 +183,7 @@ const faqSchema = {
     width: 100%;
     max-width: 100%;
     --castwright-radius: 12px;
-    --castwright-shadow: 0 24px 60px rgb(15 15 25 / 0.26), 0 4px 16px rgb(15 15 25 / 0.14);
+    --castwright-shadow: none;
   }
   .how {
     max-width: var(--max);
