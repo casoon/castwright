@@ -115,4 +115,16 @@ describe('parseMarkup', () => {
       expect(err.position.line).toBe(2);
     }
   });
+
+  it('supports bg-#rrggbb, strikethrough and inverse tags', () => {
+    const src = '{bg-#1e1e2e}{inverse}{strikethrough}hi{/}{/}{/}';
+    expect(parseMarkup(src, ctx(src))).toEqual([
+      {
+        text: 'hi',
+        bg: { kind: 'rgb', r: 0x1e, g: 0x1e, b: 0x2e },
+        inverse: true,
+        strikethrough: true,
+      },
+    ]);
+  });
 });

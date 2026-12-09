@@ -22,6 +22,8 @@ export interface Span {
   dim?: boolean;
   italic?: boolean;
   underline?: boolean;
+  inverse?: boolean;
+  strikethrough?: boolean;
 }
 
 /** Parsed inline markup (`{green}✓{/}`) — a span list, never a raw string. */
@@ -42,7 +44,7 @@ export interface TerminalConfig {
   title?: string;
   cols: number;
   rows: number;
-  theme: string;
+  theme: string | CastTheme;
   /** Supports markup, so a coloured prompt costs nothing extra. */
   prompt: Styled;
   cursor: CursorConfig;
@@ -116,6 +118,8 @@ export interface ExecStep {
   command: string;
   /** As written — relative to the `.terminal.yaml` it appears in. */
   cwd?: string;
+  /** Shell binary used to run `command` (default `/bin/sh`). */
+  shell?: string;
   env?: Record<string, string>;
   /**
    * Commands run silently in the same shell before `command` — a tape's hidden

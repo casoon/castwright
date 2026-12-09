@@ -16,7 +16,7 @@ const BASE_COLOR_NAMES = [
   'white',
 ] as const;
 
-const ATTRIBUTE_NAMES = ['bold', 'dim', 'italic', 'underline'] as const;
+const ATTRIBUTE_NAMES = ['bold', 'dim', 'italic', 'underline', 'inverse', 'strikethrough'] as const;
 type AttributeName = (typeof ATTRIBUTE_NAMES)[number];
 
 type MarkupOp =
@@ -46,18 +46,27 @@ function isAttributeName(tag: string): tag is AttributeName {
   return (ATTRIBUTE_NAMES as readonly string[]).includes(tag);
 }
 
+function parseHexColor(hex: string): Color | null {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return null;
+  return {
+    kind: 'rgb',
+    r: Number.parseInt(hex.slice(1, 3), 16),
+    g: Number.parseInt(hex.slice(3, 5), 16),
+    b: Number.parseInt(hex.slice(5, 7), 16),
+  };
+}
+
 function resolveTag(tag: string, openedAt: number): MarkupOp | null {
   if (isAttributeName(tag)) {
     return { kind: 'attr', name: tag, openedAt };
   }
-  if (/^#[0-9a-fA-F]{6}$/.test(tag)) {
-    const r = Number.parseInt(tag.slice(1, 3), 16);
-    const g = Number.parseInt(tag.slice(3, 5), 16);
-    const b = Number.parseInt(tag.slice(5, 7), 16);
-    return { kind: 'fg', color: { kind: 'rgb', r, g, b }, openedAt };
+  const hexFg = parseHexColor(tag);
+  if (hexFg) {
+    return { kind: 'fg', color: hexFg, openedAt };
   }
   if (tag.startsWith('bg-')) {
-    const color = resolveColorName(tag.slice(3));
+    const rest = tag.slice(3);
+    const color = parseHexColor(rest) ?? resolveColorName(rest);
     return color ? { kind: 'bg', color, openedAt } : null;
   }
   const color = resolveColorName(tag);

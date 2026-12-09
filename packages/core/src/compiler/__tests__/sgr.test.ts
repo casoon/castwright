@@ -69,4 +69,16 @@ describe('renderStyled', () => {
   it('returns an empty string for empty input', () => {
     expect(renderStyled([])).toBe('');
   });
+
+  it('emits SGR 7 (inverse), 9 (strikethrough) and 48;2 (RGB background)', () => {
+    const out = renderStyled([
+      {
+        text: 'x',
+        inverse: true,
+        strikethrough: true,
+        bg: { kind: 'rgb', r: 10, g: 20, b: 30 },
+      },
+    ]);
+    expect(out).toBe('\x1b[7;9;48;2;10;20;30mx\x1b[0m');
+  });
 });

@@ -37,8 +37,13 @@ describe('parse — exec:', () => {
     expect(script.steps[0]).toMatchObject({ timeout: 60_000, prompt: true });
   });
 
+  it('accepts an optional shell', () => {
+    const script = parse(yaml('  - exec: ls\n    shell: bash\n'), 'x.yaml');
+    expect(script.steps[0]).toMatchObject({ kind: 'exec', command: 'ls', shell: 'bash' });
+  });
+
   it('rejects unknown keys, an empty command and a zero timeout', () => {
-    expect(() => parse(yaml('  - exec: ls\n    shell: zsh\n'), 'x.yaml')).toThrow(/unknown key/);
+    expect(() => parse(yaml('  - exec: ls\n    bogus: 1\n'), 'x.yaml')).toThrow(/unknown key/);
     expect(() => parse(yaml("  - exec: ' '\n"), 'x.yaml')).toThrow(/needs a command/);
     expect(() => parse(yaml('  - exec: ls\n    timeout: 0\n'), 'x.yaml')).toThrow(/at least 1/);
   });

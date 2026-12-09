@@ -31,6 +31,30 @@ two bundled themes that set one) is not written to a `.cast`; a player uses the 
 colour, which is the terminal default. Demos compiled through the Vite plugin or the Astro
 component keep it, because there the cast is inlined rather than written out.
 
+## Custom inline themes
+
+Instead of a bundled name, `terminal.theme` also accepts an inline mapping with `#rrggbb`
+hex colours:
+
+```yaml
+terminal:
+  theme:
+    foreground: "#e6e6ef"
+    background: "#14141a"
+    cursor: "#7aa2f7"        # optional, defaults to foreground
+    palette:                 # optional, 8 or 16 #rrggbb colours
+      - "#14141a"
+      - "#f38ba8"
+      - "#a6e3a1"
+      - "#f9e2af"
+      - "#89b4fa"
+      - "#cba6f7"
+      - "#94e2d5"
+      - "#cdd6f4"
+```
+
+When `palette` is omitted, the default 16-colour palette is used.
+
 ## The frame
 
 Everything outside the terminal is CSS custom properties on the element. There is no

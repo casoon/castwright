@@ -7,10 +7,13 @@ All notable changes to this project are documented here, following
 
 ### Added
 
+- **DSL:** `{bg-#rrggbb}` true-colour background markup, plus `{inverse}` (SGR 7) and `{strikethrough}` (SGR 9) style tags.
+- **Themes & Tape:** custom inline `terminal.theme` objects (`{ foreground, background, cursor?, palette? }`), and direct support for VHS JSON themes in `Set Theme`.
+- **exec:** optional `shell` key on `exec:` steps (e.g. `bash` or `zsh`, default `/bin/sh`).
+- **Exporters & CLI:** `--no-loop` for single-play SVGs (`animation-iteration-count: 1`), `--fps` and `--font-size` for GIF/MP4 (`agg`), `--flag=value` syntax and `--` end-of-options delimiter across `build`, `validate` and `dev`.
 - **Player:** optional `fullscreen` attribute and option adds a fullscreen toggle button to the transport row (`Enter fullscreen` / `Exit fullscreen`), omitted where the Fullscreen API is unavailable.
 - **Player:** `castwright:marker`, `castwright:seek` and `castwright:speedchange` DOM events, `[` / `]` keyboard shortcuts to jump between markers, and `ArrowUp` / `ArrowDown` / `PageUp` / `PageDown` keyboard support on the seek slider.
 - **Astro:** `<TerminalDemo />` supports `fullscreen` and forwards extra HTML attributes (`id`, `data-*`, etc.) to `<castwright-demo>`.
-- **CLI:** `--flag=value` syntax (`--format=svg`, `--out=dist`, `--port=3000`, `--loop-delay=1000`, `--start=beginning`) and `--` end-of-options delimiter across `build`, `validate` and `dev`.
 - **show:** automatic language detection for common extensionless files and dotfiles (`Dockerfile`, `Makefile`, `Justfile`, `.bashrc`, `.zshrc`, `.profile`, `.env`).
 
 ### Changed

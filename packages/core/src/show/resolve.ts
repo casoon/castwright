@@ -17,7 +17,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } 
 import { SENSITIVE } from '../exec/resolve.js';
 import { CastwrightParseError } from '../parser/errors.js';
 import type { ThemeName } from '../themes/index.js';
-import type { Color, Script, ShowStep, Span, Step, Styled } from '../types.js';
+import type { CastTheme, Color, Script, ShowStep, Span, Step, Styled } from '../types.js';
 
 /** Terminal theme → the Shiki theme that matches it. */
 const SHIKI_THEMES: Record<ThemeName, string> = {
@@ -183,15 +183,27 @@ async function readShown(
   return { path, lang, lines };
 }
 
+function defaultShikiTheme(terminalTheme: string | CastTheme): string {
+  if (typeof terminalTheme === 'string') {
+    return SHIKI_THEMES[terminalTheme as ThemeName] ?? 'dark-plus';
+  }
+  const bg = terminalTheme.background;
+  const r = Number.parseInt(bg.slice(1, 3), 16);
+  const g = Number.parseInt(bg.slice(3, 5), 16);
+  const b = Number.parseInt(bg.slice(5, 7), 16);
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 140 ? 'light-plus' : 'dark-plus';
+}
+
 async function highlight(
   step: ShowStep,
   scriptFile: string,
   shiki: Shiki,
-  terminalTheme: ThemeName,
+  terminalTheme: string | CastTheme,
   options: ShowOptions,
 ): Promise<{ path: string; text: Styled }> {
   const { path, lang, lines } = await readShown(step, scriptFile, options);
-  const theme = step.theme ?? SHIKI_THEMES[terminalTheme];
+  const theme = step.theme ?? defaultShikiTheme(terminalTheme);
 
   let tokens: Awaited<ReturnType<Shiki['codeToTokens']>>['tokens'];
   try {
@@ -246,13 +258,7 @@ export async function resolveShowSteps(
       steps.push(step);
       continue;
     }
-    const { path, text } = await highlight(
-      step,
-      file,
-      shiki,
-      script.terminal.theme as ThemeName,
-      options,
-    );
+    const { path, text } = await highlight(step, file, shiki, script.terminal.theme, options);
     files.push(path);
     steps.push({ kind: 'output', text, lineDelay: step.lineDelay, pause: step.pause });
   }

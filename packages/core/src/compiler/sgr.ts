@@ -25,6 +25,8 @@ function sgrCodes(span: Span): string[] {
   if (span.dim) codes.push('2');
   if (span.italic) codes.push('3');
   if (span.underline) codes.push('4');
+  if (span.inverse) codes.push('7');
+  if (span.strikethrough) codes.push('9');
   if (span.fg) codes.push(...colorCodes(span.fg, 'fg'));
   if (span.bg) codes.push(...colorCodes(span.bg, 'bg'));
   return codes;

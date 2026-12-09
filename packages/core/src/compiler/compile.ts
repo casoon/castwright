@@ -140,7 +140,10 @@ function compileStep(step: Step, ctx: Ctx): void {
 }
 
 export function compile(script: Script): Cast {
-  const theme = resolveTheme(script.terminal.theme);
+  const theme =
+    typeof script.terminal.theme === 'string'
+      ? resolveTheme(script.terminal.theme)
+      : { ...script.terminal.theme, palette: [...script.terminal.theme.palette] };
   const rng: Rng = script.seed !== undefined ? mulberry32(script.seed) : () => 0.5;
   const ctx = new Ctx(script.terminal.prompt, rng);
 

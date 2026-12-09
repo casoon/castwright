@@ -12,8 +12,8 @@
 
 import { graphemes } from '../compiler/graphemes.js';
 import { CastwrightParseError } from '../parser/errors.js';
-import { isThemeName, THEME_NAMES } from '../themes/index.js';
-import type { CursorConfig, KeyName, Script, Step, Styled } from '../types.js';
+import { isThemeName, resolveTheme, THEME_NAMES } from '../themes/index.js';
+import type { CastTheme, CursorConfig, KeyName, Script, Step, Styled } from '../types.js';
 
 export interface TapeOptions {
   /** Turn typed commands into `exec:` steps. Without it they are only typed. */
@@ -183,13 +183,68 @@ function splitSpeed(
   };
 }
 
+const VHS_PALETTE_KEYS = [
+  'black',
+  'red',
+  'green',
+  'yellow',
+  'blue',
+  'magenta',
+  'cyan',
+  'white',
+  'brightBlack',
+  'brightRed',
+  'brightGreen',
+  'brightYellow',
+  'brightBlue',
+  'brightMagenta',
+  'brightCyan',
+  'brightWhite',
+] as const;
+
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function parseVhsJsonTheme(text: string): CastTheme | undefined {
+  if (!text.trim().startsWith('{')) return undefined;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const fg =
+    typeof obj['foreground'] === 'string' && HEX_COLOR.test(obj['foreground'])
+      ? obj['foreground'].toLowerCase()
+      : undefined;
+  const bg =
+    typeof obj['background'] === 'string' && HEX_COLOR.test(obj['background'])
+      ? obj['background'].toLowerCase()
+      : undefined;
+  if (!fg || !bg) return undefined;
+  const cursor =
+    typeof obj['cursor'] === 'string' && HEX_COLOR.test(obj['cursor'])
+      ? obj['cursor'].toLowerCase()
+      : fg;
+  const fallback = resolveTheme('default').palette;
+  const palette = VHS_PALETTE_KEYS.map((key, idx) => {
+    const val = obj[key];
+    return typeof val === 'string' && HEX_COLOR.test(val)
+      ? val.toLowerCase()
+      : (fallback[idx] ?? fg);
+  });
+  return { foreground: fg, background: bg, cursor, palette };
+}
+
 /** VHS theme names are spelled "Catppuccin Mocha"; ours are "catppuccin-mocha". */
-function themeName(value: string): string | undefined {
+function themeName(value: string): string | CastTheme | undefined {
   const name = value
     .trim()
     .toLowerCase()
     .replace(/[\s_]+/g, '-');
-  return isThemeName(name) ? name : undefined;
+  if (isThemeName(name)) return name;
+  return parseVhsJsonTheme(value);
 }
 
 export function isTapeFile(file: string): boolean {
@@ -208,7 +263,7 @@ export function parseTape(source: string, file: string, options: TapeOptions = {
   const exec = options.exec ?? false;
 
   const size: typeof VHS & { columns?: number; rows?: number } = { ...VHS };
-  let theme = 'default';
+  let theme: string | CastTheme = 'default';
   const cursor: CursorConfig = { style: 'block', blink: true };
   let typingSpeed = VHS.typingSpeed;
 

@@ -259,4 +259,19 @@ describe('renderSvg — escaping and cursor', () => {
       '<rect class="cur" x="16.8" y="16" width="8.4" height="2"/>',
     );
   });
+
+  it('plays once and holds the final frame with loop: false', async () => {
+    const svg = await renderSvg(
+      {
+        header: header(),
+        events: [
+          [0, 'o', '$ '],
+          [0.5, 'o', 'hi'],
+        ],
+      },
+      { loop: false },
+    );
+    expect(svg).toContain('animation-iteration-count:1;animation-fill-mode:forwards');
+    expect(svg).not.toContain('animation-iteration-count:infinite');
+  });
 });

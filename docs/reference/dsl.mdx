@@ -43,7 +43,7 @@ steps:            # required
 | `title` | — | Shown in the window chrome, not inside the terminal. |
 | `cols` | `80` | Written to the asciicast header. |
 | `rows` | `24` | Written to the asciicast header. |
-| `theme` | `default` | One of the seven bundled names; see [Theming](../theming/). |
+| `theme` | `default` | One of the seven bundled names, or an inline `{ foreground, background, cursor?, palette? }` mapping; see [Theming](../theming/). |
 | `prompt` | `"$ "` | Supports markup, so a coloured prompt is a one-liner. |
 | `cursor` | `block` | `block`, `bar` or `underline`; a mapping adds `blink: false`. Written to the cast as DECSCUSR at t=0, which players that support it follow; the SVG export draws the shape but does not blink. |
 
@@ -169,6 +169,7 @@ and colour their output.
 steps:
   - exec: npm test
     cwd: example-app     # relative to this .terminal.yaml
+    shell: bash          # optional; default /bin/sh
     env: { CI: '1' }
     timeout: 120000      # ms before the command is killed; default 60000
     idle: 1500           # longest pause kept between two pieces of output
@@ -225,8 +226,9 @@ literal brace is `{{`.
 ```
 
 Tags: the eight base colours (`black`, `red`, `green`, `yellow`, `blue`, `magenta`,
-`cyan`, `white`) and their `bright-` variants, `bg-<colour>` for backgrounds, `#rrggbb`
-for true colour, plus `bold`, `dim`, `italic` and `underline`.
+`cyan`, `white`) and their `bright-` variants, `bg-<colour>` and `bg-#rrggbb` for
+backgrounds, `#rrggbb` for true colour, plus `bold`, `dim`, `italic`, `underline`,
+`inverse` and `strikethrough`.
 
 Named colours compile to palette indices, so a demo follows the theme it is played with.
 `#rrggbb` is absolute and ignores it.

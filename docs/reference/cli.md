@@ -14,7 +14,7 @@ prints that command's usage.
 ## build
 
 ```
-castwright build <file> [-o|--out <dir>] [--format cast|svg|gif|mp4] [--no-chrome] [--loop-delay <ms>] [--start final|beginning] [--allow-exec [--record]] [--allow-show-outside-root]
+castwright build <file> [-o|--out <dir>] [--format cast|svg|gif|mp4] [--no-chrome] [--no-loop] [--loop-delay <ms>] [--start final|beginning] [--fps <n>] [--font-size <n>] [--allow-exec [--record]] [--allow-show-outside-root]
 ```
 
 Compiles a `*.terminal.yaml` — or a [VHS `.tape`](../tape/) — to `<dir>/<name>.<format>`
@@ -54,11 +54,12 @@ stays up until the next one has content.
 ![castwright demo](docs/demo.svg)
 ```
 
-Three options apply to `svg` only:
+Four options apply to `svg` only:
 
 | Option | Effect |
 |---|---|
 | `--no-chrome` | Drops the window title bar with the traffic lights. |
+| `--no-loop` | Plays the animation once and holds the final frame instead of looping. |
 | `--loop-delay <ms>` | How long the finished screen holds before the loop restarts, on top of a closing `wait:`. Default 2000. |
 | `--start final\|beginning` | Where the first pass starts. `final` (default) opens on the finished screen; `beginning` opens on the empty terminal. |
 
@@ -70,7 +71,8 @@ larger.
 
 `gif` and `mp4` are for places that take nothing else — social posts, slides. castwright
 does not rasterise anything itself; agg does, using the theme in the cast header, and a
-missing tool is reported with an install hint and a non-zero exit.
+missing tool is reported with an install hint and a non-zero exit. `--fps <n>` (1–120)
+and `--font-size <n>` (6–72) pass `--fps-cap` and `--font-size` through to `agg`.
 
 ### exec: steps
 

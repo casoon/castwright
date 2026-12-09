@@ -42,23 +42,34 @@ function withTempDir<T>(fn: (dir: string) => T): T {
   }
 }
 
-function writeGif(cast: Cast, dir: string): string {
+export interface RasterOptions {
+  /** Cap frame rate passed to `agg --fps-cap`. */
+  fps?: number;
+  /** Font size in pixels passed to `agg --font-size`. */
+  fontSize?: number;
+}
+
+function writeGif(cast: Cast, dir: string, options: RasterOptions = {}): string {
   const castPath = join(dir, 'in.cast');
   const gifPath = join(dir, 'out.gif');
   writeFileSync(castPath, serializeCast(cast), 'utf8');
   // agg caps idle stretches at 5 s by default; an authored `wait:` is
   // intentional, so lift the cap.
-  run('agg', ['--idle-time-limit', '3600', castPath, gifPath]);
+  const args = ['--idle-time-limit', '3600'];
+  if (options.fps !== undefined) args.push('--fps-cap', String(options.fps));
+  if (options.fontSize !== undefined) args.push('--font-size', String(options.fontSize));
+  args.push(castPath, gifPath);
+  run('agg', args);
   return gifPath;
 }
 
-export function renderGif(cast: Cast): Uint8Array {
-  return withTempDir((dir) => readFileSync(writeGif(cast, dir)));
+export function renderGif(cast: Cast, options: RasterOptions = {}): Uint8Array {
+  return withTempDir((dir) => readFileSync(writeGif(cast, dir, options)));
 }
 
-export function renderMp4(cast: Cast): Uint8Array {
+export function renderMp4(cast: Cast, options: RasterOptions = {}): Uint8Array {
   return withTempDir((dir) => {
-    const gifPath = writeGif(cast, dir);
+    const gifPath = writeGif(cast, dir, options);
     const mp4Path = join(dir, 'out.mp4');
     // h264 + yuv420p plays everywhere; yuv420p needs even dimensions.
     run('ffmpeg', [

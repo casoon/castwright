@@ -27,6 +27,8 @@ export type SvgStart = 'final' | 'beginning';
 export interface SvgOptions {
   /** Window title bar with traffic lights. Default true. */
   chrome?: boolean;
+  /** Whether the SVG animation loops forever. Default true; false plays once and holds the final frame. */
+  loop?: boolean;
   /** How long the last frame holds before the animation loops, in ms. Default 2000. */
   loopDelay?: number;
   /**
@@ -386,9 +388,10 @@ function sameFrame(a: Frame, b: Frame): boolean {
 /** Renders `cast` as an animated SVG document. */
 export async function renderSvg(cast: Cast, options: SvgOptions = {}): Promise<string> {
   const chrome = options.chrome ?? true;
+  const loop = options.loop ?? true;
   const loopDelay = Math.max(0, options.loopDelay ?? 2000);
   const minFrameInterval = options.minFrameInterval ?? 30;
-  const startOnFinal = (options.start ?? 'final') === 'final';
+  const startOnFinal = loop && (options.start ?? 'final') === 'final';
   const theme = cast.header.theme ?? resolveTheme('default');
   // Colours are written into <style> and attributes unescaped, so anything but
   // #rrggbb (e.g. from a header read out of a .cast file) is refused.
@@ -565,9 +568,12 @@ export async function renderSvg(cast: Cast, options: SvgOptions = {}): Promise<s
     // rounded up a little.
     const finalAt = Math.min(hold, Math.ceil((lastChange + total / 100_000) * 100) / 100);
     const start = startOnFinal && total > lastChange ? `;animation-delay:-${num(finalAt)}s` : '';
+    const iteration = loop
+      ? 'animation-iteration-count:infinite'
+      : 'animation-iteration-count:1;animation-fill-mode:forwards';
     const duration = Math.max(0.01, total);
     animation =
-      `.a{animation-duration:${num(duration)}s;animation-timing-function:steps(1,end);animation-iteration-count:infinite${start}}` +
+      `.a{animation-duration:${num(duration)}s;animation-timing-function:steps(1,end);${iteration}${start}}` +
       animation +
       `@media (prefers-reduced-motion:reduce){.a{animation-play-state:paused;animation-delay:-${num(hold)}s}}`;
   }

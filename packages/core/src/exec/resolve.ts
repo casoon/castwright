@@ -131,7 +131,7 @@ function run(
         step.setup === undefined
           ? step.command
           : `{\n${step.setup}\n} >/dev/null 2>&1\n${step.command}`;
-      term = pty.spawn('/bin/sh', ['-c', script], {
+      term = pty.spawn(step.shell ?? '/bin/sh', ['-c', script], {
         name: 'xterm-256color',
         cols,
         rows,

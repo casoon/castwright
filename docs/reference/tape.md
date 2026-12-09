@@ -79,7 +79,7 @@ Anything else is an error.
 | `Width`, `Height`, `FontSize`, `Padding`, `LineHeight` | the grid size, approximated from pixels |
 | `Columns`, `Rows` | the grid size, exactly |
 | `TypingSpeed` | the typing speed |
-| `Theme` | the matching [theme](../theming/) by name (`"Catppuccin Mocha"` → `catppuccin-mocha`); others fall back to `default` with a warning, JSON themes too |
+| `Theme` | the matching [theme](../theming/) by name (`"Catppuccin Mocha"` → `catppuccin-mocha`), or a VHS JSON theme object (`'{"foreground":"#…","background":"#…"}'`); unknown names fall back to `default` with a warning |
 | `CursorBlink` | whether the cursor blinks |
 | `Shell` | warns when it is not sh-compatible, since commands run with `/bin/sh` |
 | `PlaybackSpeed` | ignored with a warning |

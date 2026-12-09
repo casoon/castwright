@@ -4,8 +4,9 @@
 
 import type { Node, Pair, Scalar, YAMLMap, YAMLSeq } from 'yaml';
 import { isMap, isScalar, isSeq, LineCounter, parseDocument } from 'yaml';
-import { isThemeName, THEME_NAMES } from '../themes/index.js';
+import { isThemeName, resolveTheme, THEME_NAMES } from '../themes/index.js';
 import type {
+  CastTheme,
   CursorConfig,
   CursorStyle,
   KeyName,
@@ -277,6 +278,67 @@ function parseCursor(pair: Pair | undefined, ctx: Ctx): CursorConfig {
   return { style, blink };
 }
 
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function expectHexColor(
+  node: Node | null | undefined,
+  ctx: Ctx,
+  what: string,
+  at: Node | Pair,
+): string {
+  const value = expectString(node, ctx, what, at);
+  if (!HEX_COLOR.test(value)) {
+    ctx.errAtNode(node ?? at, `${what} must be a #rrggbb hex colour, got '${value}'`);
+  }
+  return value.toLowerCase();
+}
+
+function parseTheme(pair: Pair | undefined, ctx: Ctx): string | CastTheme {
+  if (!pair?.value) return 'default';
+  const value = pair.value as Node;
+  if (isScalar(value)) {
+    const name = expectString(value, ctx, 'terminal.theme', pair);
+    if (!isThemeName(name)) {
+      ctx.errAtNode(pair, `unknown theme '${name}' — known themes: ${THEME_NAMES.join(', ')}`);
+    }
+    return name;
+  }
+  const map = expectMap(value, ctx, 'terminal.theme', pair);
+  rejectUnknownKeys(map, ['foreground', 'background', 'cursor', 'palette'], ctx, 'terminal.theme');
+
+  const fgPair = findPair(map, 'foreground', ctx);
+  const bgPair = findPair(map, 'background', ctx);
+  if (!fgPair?.value) ctx.errAtNode(map, "terminal.theme is missing required key 'foreground'");
+  if (!bgPair?.value) ctx.errAtNode(map, "terminal.theme is missing required key 'background'");
+
+  const foreground = expectHexColor(fgPair.value as Node, ctx, 'terminal.theme.foreground', fgPair);
+  const background = expectHexColor(bgPair.value as Node, ctx, 'terminal.theme.background', bgPair);
+
+  const cursorPair = findPair(map, 'cursor', ctx);
+  const cursor = cursorPair?.value
+    ? expectHexColor(cursorPair.value as Node, ctx, 'terminal.theme.cursor', cursorPair)
+    : foreground;
+
+  const palettePair = findPair(map, 'palette', ctx);
+  let palette: string[];
+  if (palettePair?.value) {
+    const seq = expectSeq(palettePair.value as Node, ctx, 'terminal.theme.palette', palettePair);
+    if (seq.items.length !== 8 && seq.items.length !== 16) {
+      ctx.errAtNode(
+        seq,
+        `terminal.theme.palette must have 8 or 16 colours, got ${seq.items.length}`,
+      );
+    }
+    palette = seq.items.map((item, idx) =>
+      expectHexColor(item as Node, ctx, `terminal.theme.palette[${idx}]`, seq),
+    );
+  } else {
+    palette = resolveTheme('default').palette;
+  }
+
+  return { foreground, background, cursor, palette };
+}
+
 function parseTerminal(maybePair: Pair | undefined, ctx: Ctx, rootAt: YAMLMap): TerminalConfig {
   const pair = maybePair ?? ctx.errAtNode(rootAt, "missing required top-level key 'terminal'");
   const map = expectMap(pair.value as Node | null, ctx, 'terminal', pair);
@@ -305,16 +367,7 @@ function parseTerminal(maybePair: Pair | undefined, ctx: Ctx, rootAt: YAMLMap): 
       })
     : 24;
 
-  const themePair = findPair(map, 'theme', ctx);
-  const theme = themePair?.value
-    ? expectString(themePair.value as Node, ctx, 'terminal.theme', themePair)
-    : 'default';
-  if (!isThemeName(theme)) {
-    ctx.errAtNode(
-      themePair ?? pair,
-      `unknown theme '${theme}' — known themes: ${THEME_NAMES.join(', ')}`,
-    );
-  }
+  const theme = parseTheme(findPair(map, 'theme', ctx), ctx);
 
   const promptPair = findPair(map, 'prompt', ctx);
   const prompt = promptPair?.value
@@ -637,7 +690,7 @@ function parseExecStep(
 ): Step {
   rejectUnknownKeys(
     map,
-    ['exec', 'cwd', 'env', 'timeout', 'idle', 'speed', 'pause', 'prompt'],
+    ['exec', 'cwd', 'shell', 'env', 'timeout', 'idle', 'speed', 'pause', 'prompt'],
     ctx,
     "step 'exec'",
   );
@@ -648,6 +701,14 @@ function parseExecStep(
   const cwd = cwdPair?.value
     ? expectString(cwdPair.value as Node, ctx, "step 'cwd'", cwdPair)
     : undefined;
+
+  const shellPair = findPair(map, 'shell', ctx);
+  const shell = shellPair?.value
+    ? expectString(shellPair.value as Node, ctx, "step 'shell'", shellPair)
+    : undefined;
+  if (shell !== undefined && shell.trim() === '') {
+    ctx.errAtNode(shellPair as Pair, "step 'shell' must not be empty");
+  }
 
   const envPair = findPair(map, 'env', ctx);
   let env: Record<string, string> | undefined;
@@ -689,6 +750,7 @@ function parseExecStep(
     kind: 'exec',
     command,
     ...(cwd === undefined ? {} : { cwd }),
+    ...(shell === undefined ? {} : { shell }),
     ...(env === undefined ? {} : { env }),
     timeout,
     ...(idle === undefined ? {} : { idle }),
