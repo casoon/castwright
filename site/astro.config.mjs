@@ -24,6 +24,7 @@ export default defineConfig({
       repo: 'casoon/castwright',
       version,
       license: 'MIT',
+      casoon: { path: '/tool-engineering/', label: 'Tool Engineering' },
       packages: [
         {
           label: 'npm: @casoon/castwright',

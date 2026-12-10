@@ -17,7 +17,7 @@ import {
 import Base from '@casoon/pages-theme/layouts/Base.astro';
 import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
 import { url } from '@casoon/pages-theme/url';
-import { jsonForScript, reservedHeightPx } from '../../../packages/astro/src/inline-json';
+import { reservedHeightPx } from '../../../packages/astro/src/inline-json';
 import Diagram from '../components/Diagram.astro';
 import { siteDemo } from '../demos';
 
@@ -91,6 +91,7 @@ const faqItems = [
       <script is:inline type="module" src={url('/castwright-player.js')}></script>
       <castwright-demo
         class="hero-player"
+        src={url('/hero.cast')}
         autoplay
         loop
         controls="hover"
@@ -110,12 +111,6 @@ const faqItems = [
           .filter(Boolean)
           .join('; ')}
       >
-        <script
-          type="application/json"
-          data-castwright-cast
-          is:inline
-          set:html={jsonForScript(hero.cast)}
-        />
         <pre>{hero.finalFrame}</pre>
       </castwright-demo>
     </div>

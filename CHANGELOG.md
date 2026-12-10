@@ -5,6 +5,10 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Changed
+
+- **Site:** the project site uses the current shared theme (0.27.0): docs pages carry their last change date, the footer links castwright's casoon.de page, and the start pages load the hero cast as a file, so they pass the theme's script check.
+
 ## [0.8.2] - 2026-12-09
 
 ### Added

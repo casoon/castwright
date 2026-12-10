@@ -16,7 +16,7 @@
     "@casoon/castwright": "workspace:*",
     "@casoon/castwright-player": "workspace:*",
     "@casoon/chartlet": "^0.23.0",
-    "@casoon/pages-theme": "^0.26.0",
+    "@casoon/pages-theme": "^0.27.0",
     "astro": "^7.4.7"
   },
   "devDependencies": {
@@ -28,6 +28,12 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
+    ]
+  },
+  "casoonPagesCheck": {
+    "allowScript": [
+      "",
+      "de/"
     ]
   }
 }
