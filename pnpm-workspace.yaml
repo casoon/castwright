@@ -6,3 +6,11 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - node-pty
+
+# @astrojs/astro2tsx (part of @astrojs/check) loads @emnapi/runtime without
+# declaring it, so it got whatever version another package brought in. Remove
+# once it is declared upstream.
+packageExtensions:
+  "@astrojs/astro2tsx@0.1.3":
+    dependencies:
+      "@emnapi/runtime": 1.11.3
