@@ -205,7 +205,6 @@ const VHS_PALETTE_KEYS = [
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 function parseVhsJsonTheme(text: string): CastTheme | undefined {
-  if (!text.trim().startsWith('{')) return undefined;
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -238,13 +237,12 @@ function parseVhsJsonTheme(text: string): CastTheme | undefined {
 }
 
 /** VHS theme names are spelled "Catppuccin Mocha"; ours are "catppuccin-mocha". */
-function themeName(value: string): string | CastTheme | undefined {
+function themeName(value: string): string | undefined {
   const name = value
     .trim()
     .toLowerCase()
     .replace(/[\s_]+/g, '-');
-  if (isThemeName(name)) return name;
-  return parseVhsJsonTheme(value);
+  return isThemeName(name) ? name : undefined;
 }
 
 export function isTapeFile(file: string): boolean {
@@ -312,9 +310,10 @@ export function parseTape(source: string, file: string, options: TapeOptions = {
     if (hidden) {
       if (exec && hasCommand) setup.push(lineText);
     } else if (exec && started && lineRunnable && hasCommand) {
-      // The typed line becomes one exec step, which types it again itself.
-      const prompt = hasPrompt(steps[lineStart]);
-      steps.length = lineStart;
+      // The typed line becomes one exec step, which types it again itself — as
+      // written, if the tape did more than type it straight through.
+      const typed = steps.splice(lineStart);
+      const prompt = hasPrompt(typed[0]);
       steps.push({
         kind: 'exec',
         command: lineText,
@@ -323,6 +322,7 @@ export function parseTape(source: string, file: string, options: TapeOptions = {
         prompt,
         pause: 0,
         source: { ...lineSource, text: lines[lineSource.line - 1] ?? '' },
+        ...(typed.some((step) => step.kind !== 'type') ? { typed } : {}),
         ...(Object.keys(env).length > 0 ? { env: { ...env } } : {}),
         ...(setup.length > 0 ? { setup: setup.join('\n') } : {}),
       });
@@ -516,10 +516,22 @@ export function parseTape(source: string, file: string, options: TapeOptions = {
   ): void {
     const key = next();
     if (!key) ctx.error(line, head.column, "'Set' needs a setting name");
-    // A JSON theme runs to the end of the line.
-    if (key.text === 'Theme' && peek()?.text.startsWith('{')) {
-      warn('custom JSON themes are not supported, so the default is used', line, key.column);
-      while (next());
+    // A JSON theme, bare as VHS writes it (it then runs to the end of the line,
+    // and its own quotes split it into several tokens) or as one quoted string.
+    const json = key.text === 'Theme' ? peek() : undefined;
+    if (json?.text.trimStart().startsWith('{')) {
+      const custom = parseVhsJsonTheme(
+        json.quoted ? json.text : (lines[line - 1] as string).slice(json.column - 1),
+      );
+      if (custom) theme = custom;
+      else
+        warn(
+          'the JSON theme is not valid JSON with a #rrggbb foreground and background, so the default is used',
+          line,
+          json.column,
+        );
+      if (json.quoted) next();
+      else while (next());
       return;
     }
     const value = next();

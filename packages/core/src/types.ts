@@ -126,9 +126,15 @@ export interface ExecStep {
    * setup (`Hide … Show`). Not part of the YAML DSL.
    */
   setup?: string;
+  /**
+   * The steps that type `command`, for a tape line that pauses or is corrected
+   * while it is typed (`Type "ls"`, `Sleep 1s`, `Enter`). Without it the command is
+   * typed straight through. Not part of the YAML DSL.
+   */
+  typed?: Step[];
   /** ms before the command is killed and the build fails. */
   timeout: number;
-  /** Longest pause kept between two pieces of output, in ms; longer ones are shortened. */
+  /** Longest pause kept between or after pieces of output, in ms; longer ones are shortened. */
   idle?: number;
   /** ms per typed character of the command. */
   speed: number;

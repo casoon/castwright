@@ -732,6 +732,28 @@ describe('mount — markers', () => {
     expect(slider.getAttribute('aria-valuetext')).toBe('0:01 of 0:04, marker: build');
   });
 
+  it('reaches a marker after the last output, at the end of the demo', async () => {
+    const handle = mountMarked({
+      ...marked,
+      events: [
+        [0, 'o', 'a'],
+        [1, 'o', 'b'],
+        [1.3, 'm', 'done'],
+      ],
+    });
+    const seen: unknown[] = [];
+    host.addEventListener('castwright:marker', (e) => seen.push((e as CustomEvent).detail));
+    expect(handle.durationSeconds).toBe(1);
+    handle.play();
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(handle.state).toBe('finished');
+    expect(seen).toEqual([{ label: 'done', time: 1 }]);
+
+    // Already there, so there is no next marker to jump to.
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true }));
+    expect(seen).toHaveLength(1);
+  });
+
   it('handles a cast without markers', () => {
     const handle = mountMarked(cast);
     expect(handle.markers).toEqual([]);
@@ -845,6 +867,38 @@ describe('mount — regressions', () => {
     expect(handle.state).toBe('playing');
     await vi.advanceTimersByTimeAsync(150);
     expect(handle.state).toBe('playing');
+  });
+
+  it('plays from the start after seeking to the end', async () => {
+    const handle = mountWith();
+    handle.seek(1);
+    handle.play();
+    await vi.advanceTimersByTimeAsync(120);
+    expect(handle.state).toBe('playing');
+    expect(terminal.screen()).toBe('$ l');
+  });
+
+  it('finishes, rather than starting over, when a playing demo is sought to the end', async () => {
+    const handle = mountWith({ autoplay: true });
+    handle.seek(1);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(handle.state).toBe('finished');
+  });
+
+  it('hands --castwright-font to the terminal', () => {
+    host.style.setProperty('--castwright-font', '"Test Mono", monospace');
+    mountWith();
+    expect(terminal.init.fontFamily).toBe('"Test Mono", monospace');
+  });
+
+  it('marks the terminal as playing only while it plays, even without controls', () => {
+    const handle = mountWith({ controls: 'none' });
+    const scaler = host.querySelector('.castwright-scaler');
+    expect(scaler?.hasAttribute('data-playing')).toBe(false);
+    handle.play();
+    expect(scaler?.hasAttribute('data-playing')).toBe(true);
+    handle.pause();
+    expect(scaler?.hasAttribute('data-playing')).toBe(false);
   });
 
   it('restores original children on destroy() and tolerates double destroy()', () => {

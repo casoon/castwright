@@ -192,7 +192,7 @@ function run(
 /** The typed command, then the output with the gaps it really had. */
 function toSteps(recording: Recording): Step[] {
   const { step } = recording;
-  const steps: Step[] = [
+  const typed: Step[] = step.typed ?? [
     {
       kind: 'type',
       text: [{ text: step.command }],
@@ -201,8 +201,12 @@ function toSteps(recording: Recording): Step[] {
       prompt: step.prompt,
       pause: 0,
     },
-    { kind: 'key', key: 'enter', pause: 0 },
   ];
+  const steps: Step[] = [...typed, { kind: 'key', key: 'enter', pause: 0 }];
+  const wait = (gap: number): void => {
+    const ms = step.idle === undefined ? gap : Math.min(gap, step.idle);
+    if (ms > 0) steps.push({ kind: 'wait', ms });
+  };
 
   let groupTime = -Infinity;
   let previous = 0;
@@ -215,15 +219,17 @@ function toSteps(recording: Recording): Step[] {
   for (const chunk of recording.chunks) {
     if (chunk.time - groupTime >= COALESCE_MS) {
       flush();
-      const gap = Math.round(chunk.time - previous);
-      const ms = step.idle === undefined ? gap : Math.min(gap, step.idle);
-      if (ms > 0) steps.push({ kind: 'wait', ms });
+      wait(Math.round(chunk.time - previous));
       groupTime = chunk.time;
       previous = chunk.time;
     }
     pending += chunk.data;
   }
   flush();
+  // A command can go on working after its last output, or print nothing at all.
+  // Below the threshold it is only the shell shutting down.
+  const rest = Math.round(recording.durationMs - previous);
+  if (rest >= COALESCE_MS) wait(rest);
   if (step.pause > 0) steps.push({ kind: 'wait', ms: step.pause });
   return steps;
 }

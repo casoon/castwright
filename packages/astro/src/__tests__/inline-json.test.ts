@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jsonForScript, reservedHeightPx } from '../inline-json.js';
+import { jsonForScript, mergeStyle, reservedHeightPx } from '../inline-json.js';
 
 describe('jsonForScript', () => {
   it('cannot be ended early by </script> or <!--', () => {
@@ -19,6 +19,24 @@ describe('jsonForScript', () => {
 
   it('serialises undefined as null instead of throwing', () => {
     expect(jsonForScript(undefined)).toBe('null');
+  });
+});
+
+describe('mergeStyle', () => {
+  it('keeps the component style and puts the prop after it, so the prop wins', () => {
+    expect(mergeStyle('--a: 1px', 'margin: auto')).toBe('--a: 1px; margin: auto');
+  });
+
+  it('accepts a style object', () => {
+    expect(
+      mergeStyle('--a: 1px', { marginInline: 'auto', '--Own': 2, color: undefined, width: '' }),
+    ).toBe('--a: 1px; margin-inline: auto; --Own: 2');
+  });
+
+  it('is either one alone, or undefined for neither', () => {
+    expect(mergeStyle('--a: 1px', undefined)).toBe('--a: 1px');
+    expect(mergeStyle('', 'margin: auto')).toBe('margin: auto');
+    expect(mergeStyle('', undefined)).toBeUndefined();
   });
 });
 

@@ -7,6 +7,7 @@
 // file survive; only the `exec:` items in `steps` are replaced.
 
 import { isMap, isNode, isScalar, isSeq, parseDocument, Scalar, type YAMLMap } from 'yaml';
+import { stepItems } from '../tape/to-yaml.js';
 import type { Recording } from './resolve.js';
 
 // A recorded block plays line by line at roughly the pace it was recorded,
@@ -88,13 +89,21 @@ export function recordIntoSource(source: string, recordings: Recording[]): strin
 
     // A command that printed nothing gets no output step; its pause moves to the run.
     const silent = raw === '';
-    const runNode = doc.createNode(silent && pause !== undefined ? { ...run, pause } : run);
+    // A tape line typed with pauses keeps them, as the steps that type it.
+    const { typed } = recording.step;
+    const [runNode, ...typing] = typed
+      ? stepItems(
+          [...typed, { kind: 'key', key: 'enter', pause: 0 }],
+          doc.getIn(['defaults', 'speed']),
+        ).map((typedItem) => doc.createNode(typedItem) as YAMLMap)
+      : [doc.createNode(silent && pause !== undefined ? { ...run, pause } : run) as YAMLMap];
+    if (!runNode) throw new Error('recordIntoSource: exec step without typing');
     // Keep the comments written on the exec step — above it, and inline on any
     // of its keys (`cwd: snippets  # where it runs`) — above the run step that
     // replaces it.
     const comments = execComments(item);
     if (comments.length > 0) runNode.commentBefore = comments.join('\n');
-    items.push(runNode);
+    items.push(runNode, ...typing);
     if (!silent) items.push(doc.createNode(output));
   }
   if (next !== recordings.length)

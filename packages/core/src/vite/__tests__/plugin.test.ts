@@ -60,6 +60,39 @@ describe('castwright vite plugin — show:', () => {
   });
 });
 
+describe('castwright vite plugin — hot updates', () => {
+  it('updates the demo and the shown file, when the app imports that file too', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'castwright-vite-hmr-'));
+    try {
+      const shown = join(dir, 'snippet.ts');
+      const demo = join(dir, 'demo.terminal.yaml');
+      writeFileSync(shown, 'const x = 1;\n');
+      const plugin = castwright({ root: dir });
+      const code = 'version: 1\nterminal: { cols: 40, rows: 5 }\nsteps:\n  - show: snippet.ts\n';
+      await plugin.transform?.call(context(), code, demo);
+
+      const own = { id: shown };
+      const demoModule = { id: demo };
+      const update = (file: string) =>
+        plugin.handleHotUpdate?.({
+          file,
+          modules: [own],
+          server: {
+            moduleGraph: {
+              getModulesByFile: (id) => (id === demo ? new Set([demoModule]) : undefined),
+              invalidateModule: () => {},
+            },
+            ws: { send: () => {} },
+          },
+        });
+      expect(update(shown)).toEqual([own, demoModule]);
+      expect(update(join(dir, 'other.ts'))).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('castwright vite plugin — show: edge cases', () => {
   const code = 'version: 1\nterminal: { cols: 40, rows: 5 }\nsteps:\n  - show: later.ts\n';
 

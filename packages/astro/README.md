@@ -59,7 +59,7 @@ loads. Without `demo`, the height is only reserved when `rows` is set.
 
 `demo` and `src` aside, the props mirror the element's attributes: `autoplay`, `loop`,
 `loopDelay`, `speed`, `speedControl`, `copy`, `fullscreen`, `poster`, `cols`, `rows`,
-`label`, `title`, `chrome`, `controls`, `class` (plus any standard HTML attributes such as
+`label`, `title`, `chrome`, `controls`, `class`, `style` (plus any standard HTML attributes such as
 `id` or `data-*`).
 
 ## Licence

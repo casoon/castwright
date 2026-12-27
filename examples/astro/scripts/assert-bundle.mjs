@@ -58,6 +58,10 @@ for (const file of html) {
     /<pre>[^<]*\S[^<]*<\/pre>/.test(page),
     `${file.split('/').pop()} ships a non-empty accessibility fallback`,
   );
+  note(
+    /<castwright-demo[^>]*style="--castwright-reserved-height[^"]*margin-inline: auto"/.test(page),
+    `${file.split('/').pop()} keeps a style prop next to the reserved height`,
+  );
 }
 
 note(clientJs.length > 0, 'a client bundle was produced at all');
