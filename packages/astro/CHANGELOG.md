@@ -1,5 +1,18 @@
 # @casoon/astro-castwright
 
+## 0.8.3
+
+### Patch Changes
+
+- 99b6d1d: Fix behaviour that was documented but did not work:
+  
+  - **Core:** JSON themes in `Set Theme`, `Sleep` between `Type` and `Enter` with `--allow-exec`, the time an `exec:` command runs on after its last output, and hot updates for a file that is both shown and imported.
+  - **Player:** a visible cursor in the authored shape, `--castwright-font` in the terminal, markers after the last output, and Play after seeking to the end.
+  - **Astro:** the `style` prop of `<TerminalDemo />`.
+- Updated dependencies [99b6d1d]
+  - @casoon/castwright@0.8.3
+  - @casoon/castwright-player@0.8.3
+
 ## 0.8.1
 
 ### Patch Changes
