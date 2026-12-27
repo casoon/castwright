@@ -129,6 +129,85 @@ test.describe('<castwright-demo> on the demo page', () => {
   });
 });
 
+test.describe('cursor and font', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('demo/');
+  });
+
+  /** Replaces the first demo's cast: `sequence`, a prompt, then two idle seconds. */
+  async function withCast(page: Page, sequence: string) {
+    const demo = await firstLiveDemo(page);
+    await demo.evaluate((el: HTMLElement & { cast?: unknown }, seq) => {
+      for (const name of ['autoplay', 'loop', 'poster']) el.removeAttribute(name);
+      el.cast = {
+        header: {
+          version: 2,
+          width: 20,
+          height: 3,
+          theme: { foreground: '#ffffff', background: '#000000', cursor: '#ff0000', palette: [] },
+        },
+        events: [
+          [0, 'o', `${seq}$ `],
+          [2, 'o', ''],
+        ],
+      };
+    }, sequence);
+    await demo.evaluate((el: HTMLElement & { player?: { seek(s: number): void } }) =>
+      el.player?.seek(1),
+    );
+    return demo;
+  }
+
+  test('draws the cursor in the shape the cast asks for', async ({ page }) => {
+    const block = (await withCast(page, '')).locator('.xterm-cursor');
+    await expect(block).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+    const bar = (await withCast(page, '\x1b[6 q')).locator('.xterm-cursor');
+    await expect(bar).toHaveCSS('box-shadow', 'rgb(255, 0, 0) 2px 0px 0px 0px inset');
+    const underline = (await withCast(page, '\x1b[4 q')).locator('.xterm-cursor');
+    await expect(underline).toHaveCSS('box-shadow', 'rgb(255, 0, 0) 0px -2px 0px 0px inset');
+  });
+
+  test('blinks the cursor only while playing, and not with blink off', async ({ page }) => {
+    const demo = await withCast(page, '\x1b[5 q');
+    const cursor = demo.locator('.xterm-cursor');
+    await expect(cursor).toHaveCSS('animation-name', 'none');
+    const play = (el: HTMLElement & { player?: { play(): void } }) => el.player?.play();
+    await demo.evaluate(play);
+    await expect(cursor).toHaveCSS('animation-name', 'castwright-cursor-blink');
+    await expect(cursor).toHaveCSS('animation-name', 'none'); // finished
+
+    const steady = await withCast(page, '\x1b[6 q');
+    await steady.evaluate(play);
+    await expect(steady.locator('.xterm-cursor')).toHaveCSS('animation-name', 'none');
+  });
+
+  test('keeps every authored column with a font of fractional width', async ({ page }) => {
+    // Both are 9.03px wide at the terminal's 15px, one on macOS and one on Linux.
+    await page.addStyleTag({
+      content: 'castwright-demo { --castwright-font: Menlo, "DejaVu Sans Mono", monospace }',
+    });
+    const demo = await firstLiveDemo(page);
+    for (const cols of [29, 56, 62, 107]) {
+      await demo.evaluate((el: HTMLElement & { cast?: unknown }, width) => {
+        el.setAttribute('poster', '0');
+        el.cast = {
+          header: { version: 2, width, height: 3 },
+          events: [[0, 'o', 'x'.repeat(width)]],
+        };
+      }, cols);
+      await expect(demo.locator('.xterm-rows > div').first()).toHaveText('x'.repeat(cols));
+    }
+  });
+
+  test('--castwright-font sets the terminal font', async ({ page }) => {
+    await page.addStyleTag({
+      content: 'castwright-demo { --castwright-font: "Courier New", monospace }',
+    });
+    const demo = await withCast(page, '');
+    await expect(demo.locator('.xterm-rows')).toHaveCSS('font-family', '"Courier New", monospace');
+  });
+});
+
 test.describe('prefers-reduced-motion', () => {
   test.use({ reducedMotion: 'reduce' });
 

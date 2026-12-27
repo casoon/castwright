@@ -45,7 +45,7 @@ steps:            # required
 | `rows` | `24` | Written to the asciicast header. |
 | `theme` | `default` | One of the seven bundled names, or an inline `{ foreground, background, cursor?, palette? }` mapping; see [Theming](../theming/). |
 | `prompt` | `"$ "` | Supports markup, so a coloured prompt is a one-liner. |
-| `cursor` | `block` | `block`, `bar` or `underline`; a mapping adds `blink: false`. Written to the cast as DECSCUSR at t=0, which players that support it follow; the SVG export draws the shape but does not blink. |
+| `cursor` | `block` | `block`, `bar` or `underline`; a mapping adds `blink: false`. Written to the cast as DECSCUSR at t=0, which players that support it follow; the web player blinks it only while the demo plays, and the SVG export draws the shape but does not blink. |
 
 ### defaults
 
@@ -172,7 +172,7 @@ steps:
     shell: bash          # optional; default /bin/sh
     env: { CI: '1' }
     timeout: 120000      # ms before the command is killed; default 60000
-    idle: 1500           # longest pause kept between two pieces of output
+    idle: 1500           # longest pause kept between or after pieces of output
 ```
 
 The command is taken literally — no colour markup, since `{…}` is common in shell

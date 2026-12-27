@@ -4,10 +4,13 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { compile } from '../../compiler/compile.js';
 import { finalFrameText } from '../../compiler/final-frame.js';
+import { recordIntoSource } from '../../exec/record.js';
 import { resolveExecSteps } from '../../exec/resolve.js';
 import { CastwrightParseError } from '../../parser/errors.js';
+import { parse } from '../../parser/parse.js';
 import type { Step } from '../../types.js';
 import { parseTape } from '../parse.js';
+import { tapeToSource } from '../to-yaml.js';
 
 const collect = () => {
   const warnings: string[] = [];
@@ -52,6 +55,32 @@ describe('parseTape — settings', () => {
     const script = parseTape('Set Theme "Whimsy"\n', 'demo.tape', { onWarning });
     expect(script.terminal.theme).toBe('default');
     expect(warnings).toEqual([expect.stringMatching(/theme 'Whimsy' is not one castwright has/)]);
+  });
+
+  const jsonTheme =
+    '{ "name": "Mine", "black": "#010203", "foreground": "#DDEEFF", "background": "#112233", "cursor": "#445566" }';
+
+  it.each([
+    ['bare, as VHS writes it', jsonTheme],
+    ['quoted', `'${jsonTheme}'`],
+  ])('reads a JSON theme — %s', (_, value) => {
+    const { warnings, onWarning } = collect();
+    const script = parseTape(`Set Theme ${value}\nType "hi"\n`, 'demo.tape', { onWarning });
+    expect(script.terminal.theme).toMatchObject({
+      foreground: '#ddeeff',
+      background: '#112233',
+      cursor: '#445566',
+      palette: expect.arrayContaining(['#010203']),
+    });
+    expect(script.steps).toHaveLength(1);
+    expect(warnings).toEqual([]);
+  });
+
+  it('falls back to the default theme, with a warning, for a JSON theme it cannot use', () => {
+    const { warnings, onWarning } = collect();
+    const script = parseTape('Set Theme { "name": "No colours" }\n', 'demo.tape', { onWarning });
+    expect(script.terminal.theme).toBe('default');
+    expect(warnings).toEqual([expect.stringMatching(/JSON theme is not valid/)]);
   });
 
   it('rejects an unknown setting and a bad value, pointing at them', () => {
@@ -104,6 +133,21 @@ describe('parseTape — commands', () => {
       source: { line: 2, column: 1 },
     });
     expect(kinds(script.steps)).toEqual(['exec', 'type']);
+  });
+
+  it('with exec, keeps the pauses and corrections made while typing the line', () => {
+    const script = parseTape('Type "lss"\nSleep 1s\nBackspace\nSleep 500ms\nEnter\n', 'demo.tape', {
+      exec: true,
+    });
+    expect(kinds(script.steps)).toEqual(['exec', 'type']);
+    const step = script.steps[0];
+    expect(step).toMatchObject({ command: 'ls' });
+    expect(step?.kind === 'exec' && step.typed).toEqual([
+      { kind: 'type', text: [{ text: 'lss' }], speed: 50, jitter: 0, prompt: true, pause: 0 },
+      { kind: 'wait', ms: 1000 },
+      { kind: 'key', key: 'backspace', pause: 0 },
+      { kind: 'wait', ms: 500 },
+    ]);
   });
 
   it('with exec, keeps a line edited with arrow keys as typing, and says so', () => {
@@ -214,5 +258,21 @@ describe('parseTape — end to end', () => {
     const screen = await finalFrameText(compile(resolved));
     expect(screen).toContain('> cat note.txt\nfrom a file\n> echo hello $NAME\nhello tape\n>');
     expect(screen).not.toContain('export');
+  });
+
+  it('holds a Sleep between Type and Enter, live and recorded', async () => {
+    const file = join(dir, 'demo.tape');
+    const source = 'Set TypingSpeed 1ms\nType "echo hi"\nSleep 2s\nEnter\n';
+    const script = parseTape(source, file, { exec: true });
+    const executed = await resolveExecSteps(script, file, { allowExec: true });
+    const recorded = recordIntoSource(tapeToSource(script, 'demo.tape'), executed.recordings);
+    expect(recorded).not.toContain('exec:');
+
+    const replay = parse(recorded, join(dir, 'demo.terminal.yaml'));
+    for (const cast of [compile(executed.script), compile(replay)]) {
+      const enter = cast.events.find(([, , data]) => data === '\r\n');
+      expect(enter?.[0]).toBeCloseTo(2.007, 3);
+      expect(await finalFrameText(cast)).toBe('> echo hi\nhi\n> ');
+    }
   });
 });

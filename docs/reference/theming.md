@@ -90,4 +90,5 @@ demos.
 
 If your demos use box-drawing characters, powerline glyphs or Nerd Font icons, load a font
 that has them and point `--castwright-font` at it. Without one they render as replacement
-boxes: the demo is not broken, but it looks it.
+boxes: the demo is not broken, but it looks it. A web font that finishes loading after the
+demo is on screen is picked up then.

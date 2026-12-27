@@ -22,7 +22,7 @@
 // With `src` there is no compiled cast to take the fallback text from, so pass
 // it as the slot: <TerminalDemo src="/demo.cast">$ npm install</TerminalDemo>.
 
-import { jsonForScript, reservedHeightPx } from '@casoon/astro-castwright/inline-json';
+import { jsonForScript, mergeStyle, reservedHeightPx } from '@casoon/astro-castwright/inline-json';
 
 export interface Props {
   /** A `*.terminal.yaml` import, compiled by the castwright Vite plugin. */
@@ -53,6 +53,8 @@ export interface Props {
    */
   controls?: 'visible' | 'hover' | 'none';
   class?: string;
+  /** Added to the component's own inline style, and wins over it. */
+  style?: string | Record<string, string | number | undefined>;
   [attr: string]: unknown;
 }
 
@@ -74,6 +76,7 @@ const {
   chrome,
   controls,
   class: className,
+  style,
   ...rest
 } = Astro.props;
 
@@ -138,7 +141,7 @@ const inlineStyle = [
   title-text={title}
   chrome={chrome}
   controls={controls}
-  style={inlineStyle || undefined}
+  style={mergeStyle(inlineStyle, style)}
 >
   {demo && (
     <script

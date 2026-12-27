@@ -159,11 +159,11 @@ keeps them available to assistive technology. Call it on an element you own.
 
 | Member | Meaning |
 | --- | --- |
-| `play()` | Resume, or restart from a finished state. |
+| `play()` | Resume, or start over when at the end. |
 | `pause()` | Stop the clock; the screen stays as it is. |
 | `restart()` | Reset the terminal and return to `idle`. Does not start playing. |
 | `seek(seconds)` | Replay up to that moment. Clamped to the duration. |
-| `markers` | Read-only list of `{ label, time }` (seconds) from the cast's `m` events; empty if there are none. |
+| `markers` | Read-only list of `{ label, time }` (seconds) from the cast's `m` events; empty if there are none. One after the last output counts as being at the end. |
 | `seekToMarker(label)` | Seek to the first marker with that label. Returns `false` if there is none. |
 | `state` | `'idle' \| 'playing' \| 'paused' \| 'finished'` |
 | `durationSeconds` | The last output event's time, including a closing `wait:`. |

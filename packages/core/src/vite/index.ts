@@ -30,6 +30,8 @@ interface VitePluginLike {
   configResolved?: (config: { root: string }) => void;
   handleHotUpdate?: (ctx: {
     file: string;
+    /** What Vite would update for this file on its own. */
+    modules: unknown[];
     server: {
       moduleGraph: {
         getModulesByFile(file: string): Set<unknown> | undefined;
@@ -125,7 +127,7 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
       root ??= config.root;
     },
 
-    handleHotUpdate({ file, server }) {
+    handleHotUpdate({ file, modules, server }) {
       const resolved = resolve(file);
       cache.delete(resolved);
       const dependents = showDeps.get(resolved);
@@ -140,7 +142,9 @@ export function castwright(options: CastwrightPluginOptions = {}): VitePluginLik
           affected.push(mod);
         }
       }
-      return affected.length > 0 ? affected : undefined;
+      // The returned list replaces Vite's: a shown file the app also imports has
+      // to stay in it, or editing it would update the demo and not the app.
+      return affected.length > 0 ? [...new Set([...modules, ...affected])] : undefined;
     },
 
     async transform(code, id) {

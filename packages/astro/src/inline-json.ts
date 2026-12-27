@@ -18,9 +18,33 @@ export function jsonForScript(value: unknown): string {
     .replace(/\u2029/g, '\\u2029');
 }
 
+/**
+ * The component's own inline style followed by the caller's `style` prop, which
+ * Astro accepts as a string or as an object with camelCase keys.
+ */
+export function mergeStyle(
+  own: string,
+  style: string | Record<string, string | number | undefined> | undefined,
+): string | undefined {
+  const custom =
+    typeof style === 'object'
+      ? Object.entries(style)
+          .filter(([, value]) => value !== undefined && value !== '')
+          .map(([key, value]) => {
+            const name = key.startsWith('--')
+              ? key
+              : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+            return `${name}: ${value}`;
+          })
+          .join('; ')
+      : style;
+  return [own, custom].filter(Boolean).join('; ') || undefined;
+}
+
 // Pixel heights of the player's chrome (packages/player/src/styles.ts),
 // measured in a browser rather than guessed. The terminal's row height is
-// xterm's default (15px font, line-height 1), 18px with the default monospace stack.
+// xterm's default (15px font, line-height 1): 17 to 20px depending on which font of
+// the default stack the visitor has.
 const ROW_PX = 18;
 /** .castwright-screen: 12px padding above and below. */
 const SCREEN_PADDING_PX = 24;

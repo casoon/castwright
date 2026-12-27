@@ -97,6 +97,30 @@ export const PLAYER_CSS = `
   width: max-content;
 }
 
+/* The cursor. xterm draws an unfocused terminal's cursor as an outline only, so
+   the shape the cast asks for is drawn here (attributes: xterm-adapter.ts). It
+   blinks only while the demo plays: blinking that never ends needs a way to stop
+   it (WCAG 2.2 SC 2.2.2), and the pause button is that way. */
+.castwright-scaler[data-cursor="block"] .xterm-cursor {
+  background-color: var(--castwright-cursor, #fff);
+  color: var(--castwright-cursor-text, #000);
+}
+.castwright-scaler[data-cursor="bar"] .xterm-cursor {
+  box-shadow: 2px 0 0 var(--castwright-cursor, #fff) inset;
+}
+.castwright-scaler[data-cursor="underline"] .xterm-cursor {
+  box-shadow: 0 -2px 0 var(--castwright-cursor, #fff) inset;
+}
+.castwright-scaler[data-playing][data-cursor-blink] .xterm-cursor {
+  animation: castwright-cursor-blink 1s step-end infinite;
+}
+@keyframes castwright-cursor-blink {
+  50% { background-color: transparent; color: inherit; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .castwright-scaler .xterm-cursor { animation: none !important; }
+}
+
 .castwright-transport {
   direction: ltr;
   display: flex;

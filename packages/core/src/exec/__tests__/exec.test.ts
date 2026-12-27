@@ -123,6 +123,16 @@ describe('resolveExecSteps', () => {
     for (const wait of waits) if (wait.kind === 'wait') expect(wait.ms).toBeLessThanOrEqual(100);
   });
 
+  it('keeps the time a command runs on after its last output, capped by idle', async () => {
+    const waited = async (options: string) => {
+      const { script } = await resolve(`  - exec: 'echo a; sleep 0.4'\n    pause: 0\n${options}`);
+      const last = script.steps.at(-1);
+      return last?.kind === 'wait' ? last.ms : 0;
+    };
+    expect(await waited('')).toBeGreaterThanOrEqual(350);
+    expect(await waited('    idle: 100\n')).toBe(100);
+  });
+
   it('warns on a non-zero exit and records the output anyway', async () => {
     const warnings: string[] = [];
     const { script } = await resolve("  - exec: 'echo oops; exit 3'\n", warnings);

@@ -21,7 +21,7 @@ translated, ignored on purpose, or rejected with a message that points at the li
 A tape drives a real shell: `Type "ls"` + `Enter` means "run `ls`". With `--allow-exec`
 (`allowExec: true` in the Vite plugin) each typed line that ends in `Enter` becomes an
 [`exec`](../dsl/#exec) step: it is typed, run with `/bin/sh -c` in a pseudo-terminal, and
-its output is recorded with the timing it had. `Env` sets environment variables for the
+its output is recorded with the timing it had. A `Sleep` before the `Enter` is kept. `Env` sets environment variables for the
 commands after it.
 
 Without `--allow-exec` the typing is shown and nothing answers; the build warns once that
@@ -79,7 +79,7 @@ Anything else is an error.
 | `Width`, `Height`, `FontSize`, `Padding`, `LineHeight` | the grid size, approximated from pixels |
 | `Columns`, `Rows` | the grid size, exactly |
 | `TypingSpeed` | the typing speed |
-| `Theme` | the matching [theme](../theming/) by name (`"Catppuccin Mocha"` → `catppuccin-mocha`), or a VHS JSON theme object (`'{"foreground":"#…","background":"#…"}'`); unknown names fall back to `default` with a warning |
+| `Theme` | the matching [theme](../theming/) by name (`"Catppuccin Mocha"` → `catppuccin-mocha`), or a VHS JSON theme object, bare or quoted (`{ "foreground": "#…", "background": "#…" }`); unknown names and unusable objects fall back to `default` with a warning |
 | `CursorBlink` | whether the cursor blinks |
 | `Shell` | warns when it is not sh-compatible, since commands run with `/bin/sh` |
 | `PlaybackSpeed` | ignored with a warning |

@@ -9,6 +9,18 @@ All notable changes to this project are documented here, following
 
 - **Site:** the project site uses the current shared theme (0.30.4): docs pages carry their last change date, the footer links castwright's casoon.de page, and the start pages load the hero cast as a file, so they pass the theme's script check.
 
+### Fixed
+
+- **Astro:** `<TerminalDemo style="…">` applies the style instead of dropping it.
+- **exec:** the time a command runs on after its last output is part of the demo, capped by `idle`.
+- **Player:** the cursor is visible, in the shape `terminal.cursor` asks for, and blinks while the demo plays.
+- **Player:** `--castwright-font` sets the terminal's font, not only the window's, and every authored column stays visible whatever the font's width.
+- **Player:** a marker after the last output is reached, at the end of the demo.
+- **Player:** Play starts over after seeking to the end, instead of doing nothing visible.
+- **Tape:** `Set Theme` with a JSON theme is applied, bare as VHS writes it or quoted.
+- **Tape:** with `--allow-exec`, a `Sleep` or correction while a command is typed is kept, also by `--record`.
+- **Vite:** editing a file that a demo shows with `show:` and the app imports updates both.
+
 ## [0.8.2] - 2026-12-09
 
 ### Added

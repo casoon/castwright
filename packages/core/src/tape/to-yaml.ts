@@ -25,13 +25,12 @@ function markup(styled: Styled): string {
 
 const plain = (styled: Styled): string => styled.map((span) => span.text).join('');
 
-function stepItems(script: Script): unknown[] {
-  const { speed } = script.defaults;
+/** `steps` as `steps:` items; `speed` is the document's default typing speed. */
+export function stepItems(steps: Step[], speed: unknown): unknown[] {
   const withSpeed = (item: Record<string, unknown>, stepSpeed: number) =>
     stepSpeed === speed ? item : { ...item, speed: stepSpeed };
 
   const items: unknown[] = [];
-  const steps = script.steps;
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i] as Step;
     const next = steps[i + 1];
@@ -91,7 +90,7 @@ export function tapeToSource(script: Script, tapeFile: string): string {
       ...(terminal.cursor.blink ? {} : { cursor: { style: terminal.cursor.style, blink: false } }),
     },
     defaults: script.defaults,
-    steps: stepItems(script),
+    steps: stepItems(script.steps, script.defaults.speed),
   });
   doc.commentBefore = ` Recorded from ${tapeFile} with castwright build --allow-exec --record.\n Its commands ran once; what they printed is below. Edit freely — the tape is no\n longer involved.`;
   return doc.toString({ lineWidth: 0 });

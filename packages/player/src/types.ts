@@ -16,8 +16,13 @@ export interface TerminalAdapter {
   /** Full reset — used by seek-as-replay, which replays from a clean screen. */
   reset(): void;
   dispose(): void;
-  /** Re-measure after a container resize. Optional: a fake in tests has nothing to fit. */
+  /**
+   * Called after a container resize. The xterm.js adapter has none: the grid is
+   * the authored one, and the player scales it as a whole.
+   */
   fit?(): void;
+  /** Measure the font again, once a web font has replaced its fallback. */
+  remeasure?(): void;
   /**
    * Change the terminal's geometry, for an asciicast `r` event. Optional —
    * nothing castwright compiles contains one, so a fake need not implement it.

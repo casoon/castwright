@@ -137,14 +137,18 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
   const initialCols = options.cols ?? cast.header.width;
   const initialRows = options.rows ?? cast.header.height;
   const createTerminal = options.createTerminal ?? createXtermTerminal;
+  // xterm measures and draws with a font of its own, so the documented property
+  // has to be handed over; inheriting it from the host is not enough.
+  const fontFamily = win.getComputedStyle(host).getPropertyValue('--castwright-font').trim();
   const terminal: TerminalAdapter = createTerminal({
     cols: initialCols,
     rows: initialRows,
+    ...(fontFamily ? { fontFamily } : {}),
     ...(cast.header.theme ? { theme: cast.header.theme } : {}),
   });
   terminal.open(chrome.scaler);
 
-  // xterm measures glyphs on open; fit once now and again whenever the page
+  // The terminal has its size once open; fit once now and again whenever the page
   // gives the element a different width.
   const fit = () => {
     terminal.fit?.();
@@ -165,6 +169,12 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
   doc.fonts?.ready?.then(() => {
     if (!destroyed) fit();
   });
+  // A web font the terminal itself is the first to use only starts loading now.
+  const onFontsLoaded = () => {
+    terminal.remeasure?.();
+    fit();
+  };
+  doc.fonts?.addEventListener?.('loadingdone', onFontsLoaded);
 
   // What replay writes into: an asciicast `r` event resizes the terminal, and
   // the scale has to follow or the frame keeps the previous size's geometry.
@@ -205,8 +215,12 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
 
   chrome.progress.setAttribute('aria-valuemax', String(Math.floor(durationMs / 1000)));
 
+  // A marker after the last output sits at the end: playback stops there, so at
+  // its own time it could be neither reached nor sought.
   const markers: readonly PlayerMarker[] = Object.freeze(
-    timeline.markers.map((m) => Object.freeze({ label: m.data, time: m.timeMs / 1000 })),
+    timeline.markers.map((m) =>
+      Object.freeze({ label: m.data, time: Math.min(m.timeMs, durationMs) / 1000 }),
+    ),
   );
   // Decorative ticks: the slider's value text names the marker for assistive
   // technology, so the ticks themselves stay out of the accessibility tree.
@@ -262,6 +276,8 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
   }
 
   function render(): void {
+    // The cursor blinks only while the demo plays — see styles.ts.
+    chrome.scaler.toggleAttribute('data-playing', state === 'playing');
     if (controls === 'none') return;
     const ratio = durationMs === 0 ? 1 : Math.min(1, elapsedMs / durationMs);
     chrome.progressBar.style.width = `${(ratio * 100).toFixed(2)}%`;
@@ -341,8 +357,15 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
 
   function play(): void {
     if (destroyed || state === 'playing') return;
+    // At the end — finished, or sought there — there is nothing left to play.
+    if (elapsedMs >= durationMs) restart();
+    resume();
+  }
+
+  /** Plays on from the current position, even if that is the end. */
+  function resume(): void {
+    if (destroyed || state === 'playing') return;
     clearLoopTimer();
-    if (state === 'finished') restart();
     startedAt = performance.now() - elapsedMs / speed;
     state = 'playing';
     render();
@@ -388,7 +411,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
     state = wasPlaying ? 'paused' : state === 'finished' ? 'paused' : state;
     render();
     if (emitEvent) emit('seek');
-    if (wasPlaying) play();
+    if (wasPlaying) resume();
   }
 
   function seek(seconds: number): void {
@@ -513,7 +536,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
         swallowClick = false;
       }, 0);
     }
-    if (wasPlaying) play();
+    if (wasPlaying) resume();
   }
   progress.addEventListener('pointerup', (event) => endDrag(event, true));
   progress.addEventListener('pointercancel', (event) => endDrag(event, false));
@@ -665,6 +688,7 @@ export function mount(host: HTMLElement, cast: Cast, options: PlayerOptions = {}
       clearLoopTimer();
       if (copyTimer !== undefined) clearTimeout(copyTimer);
       resizeObserver?.disconnect();
+      doc.fonts?.removeEventListener?.('loadingdone', onFontsLoaded);
       motionQuery?.removeEventListener?.('change', onMotionChange);
       doc.removeEventListener('visibilitychange', onVisibilityChange);
       if (chrome.fullscreen) doc.removeEventListener('fullscreenchange', updateFullscreenButton);
